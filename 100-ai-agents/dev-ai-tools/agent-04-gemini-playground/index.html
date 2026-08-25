@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Gemini API Playground — Agent 04</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg:       #0d1117;
+      --surface:  #161b22;
+      --surface2: #21262d;
+      --border:   #30363d;
+      --text:     #e6edf3;
+      --muted:    #8b949e;
+      --accent:   #58a6ff;
+      --accent-bg:#1f3d5c;
+      --green:    #3fb950;
+      --red:      #f85149;
+      --mono:     "Courier New", ui-monospace, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Inter", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── NAV ── */
+    nav {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 11px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    nav a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.88rem;
+      transition: color 0.15s;
+    }
+    nav a:hover { color: var(--accent); }
+    .nav-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .live-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: blink 2s infinite;
+    }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.35} }
+    .badge {
+      background: var(--accent-bg);
+      color: var(--accent);
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 20px;
+    }
+
+    /* ── LAYOUT ── */
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      flex: 1;
+      gap: 0;
+    }
+
+    /* ── LEFT COLUMN ── */
+    .left-col {
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 20px;
+      gap: 18px;
+      overflow-y: auto;
+    }
+
+    .section-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    /* PROMPT TEXTAREA */
+    .prompt-wrap {
+      position: relative;
+    }
+    textarea#prompt {
+      width: 100%;
+      min-height: 160px;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-family: inherit;
+      font-size: 0.92rem;
+      line-height: 1.6;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    textarea#prompt:focus { border-color: var(--accent); }
+    textarea#prompt::placeholder { color: var(--muted); }
+    .char-counter {
+      position: absolute;
+      bottom: 8px;
+      right: 10px;
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-family: var(--mono);
+      pointer-events: none;
+    }
+
+    /* SLIDERS */
+    .slider-group { display: flex; flex-direction: column; gap: 6px; }
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .slider-label {
+      font-size: 0.82rem;
+      color: var(--muted);
+      white-space: nowrap;
+      min-width: 220px;
+    }
+    .slider-label span { color: var(--accent); font-family: var(--mono); }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      flex: 1;
+      height: 4px;
+      background: var(--border);
+      border-radius: 99px;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 14px; height: 14px;
+      border-radius: 50%;
+      background: var(--accent);
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.3); }
+    input[type="range"]::-moz-range-thumb {
+      width: 14px; height: 14px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: none;
+    }
+
+    /* RUN BUTTON */
+    .run-btn {
+      width: 100%;
+      padding: 13px;
+      background: var(--accent);
+      color: #0d1117;
+      border: none;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.97rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .run-btn:hover   { opacity: 0.88; }
+    .run-btn:active  { transform: scale(0.98); }
+    .run-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .spinner {
+      width: 14px; height: 14px;
+      border: 2px solid rgba(0,0,0,0.25);
+      border-top-color: #0d1117;
+      border-radius: 50%;
+      animation: spin 0.65s linear infinite;
+      display: none;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* TEMPLATES */
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+    .chip {
+      background: var(--surface2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s, background 0.15s;
+      white-space: nowrap;
+    }
+    .chip:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-bg);
+    }
+
+    /* ── RIGHT COLUMN ── */
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      padding: 20px;
+      gap: 14px;
+      overflow-y: auto;
+    }
+
+    /* HISTORY */
+    .history-section { display: flex; flex-direction: column; gap: 6px; }
+    .history-list { display: flex; flex-direction: column; gap: 5px; }
+    .hist-empty { font-size: 0.8rem; color: var(--muted); font-style: italic; }
+    .hist-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 12px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .hist-item:hover { border-color: var(--accent); background: var(--accent-bg); }
+    .hist-text {
+      font-size: 0.8rem;
+      color: var(--text);
+      font-family: var(--mono);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+    }
+    .hist-time { font-size: 0.72rem; color: var(--muted); flex-shrink: 0; }
+
+    /* RESPONSE */
+    .response-section { display: flex; flex-direction: column; flex: 1; gap: 6px; }
+    #response-out {
+      flex: 1;
+      min-height: 220px;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      font-family: var(--mono);
+      font-size: 0.88rem;
+      line-height: 1.7;
+      resize: vertical;
+      outline: none;
+      white-space: pre-wrap;
+      overflow-y: auto;
+    }
+
+    /* META BAR */
+    .meta-bar {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .meta-item {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+    .meta-item span {
+      color: var(--accent);
+      font-family: var(--mono);
+      font-weight: 600;
+    }
+
+    /* COPY BUTTON */
+    .copy-btn {
+      background: var(--surface2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 7px 16px;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+      align-self: flex-start;
+    }
+    .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* ERROR */
+    .error-box {
+      background: rgba(248,81,73,0.1);
+      border: 1px solid rgba(248,81,73,0.35);
+      color: var(--red);
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 0.85rem;
+      font-family: var(--mono);
+      line-height: 1.6;
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      text-align: center;
+      padding: 10px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    footer a { color: var(--accent); text-decoration: none; }
+
+    /* ── MOBILE ── */
+    @media (max-width: 720px) {
+      .layout { grid-template-columns: 1fr; }
+      .left-col { border-right: none; border-bottom: 1px solid var(--border); }
+      .slider-label { min-width: auto; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="https://hhanng.github.io/">← All Agents</a>
+  <div class="nav-title"><span class="live-dot"></span> Gemini API Playground</div>
+  <span class="badge">Agent 04 of 97</span>
+</nav>
+
+<div class="layout">
+
+  <!-- ════════════════════════ LEFT COLUMN ═══════════════════════ -->
+  <div class="left-col">
+
+    <!-- PROMPT -->
+    <div>
+      <div class="section-label">Prompt</div>
+      <div class="prompt-wrap">
+        <textarea id="prompt" rows="6" placeholder="Type your prompt here, or pick a starter template below…" oninput="onInput()"></textarea>
+        <div class="char-counter"><span id="char-count">0</span> chars</div>
+      </div>
+    </div>
+
+    <!-- SLIDERS -->
+    <div class="slider-group">
+      <div class="section-label">Parameters</div>
+      <div class="slider-row">
+        <div class="slider-label">Temperature: <span id="temp-val">0.7</span> — <span id="temp-desc" style="font-family:inherit;color:var(--muted);">balanced</span></div>
+      </div>
+      <div class="slider-row">
+        <input type="range" id="temp" min="0" max="1" step="0.1" value="0.7" oninput="onTempChange(this.value)" />
+      </div>
+      <div class="slider-row" style="margin-top:10px;">
+        <div class="slider-label">Max tokens: <span id="tokens-val">1024</span></div>
+      </div>
+      <div class="slider-row">
+        <input type="range" id="tokens" min="100" max="2000" step="100" value="1024"
+               oninput="document.getElementById('tokens-val').textContent = this.value" />
+      </div>
+    </div>
+
+    <!-- RUN BUTTON -->
+    <button class="run-btn" id="run-btn" onclick="runPrompt()">
+      <span id="run-text">▶  Run Prompt</span>
+      <span class="spinner" id="spinner"></span>
+    </button>
+
+    <!-- TEMPLATES -->
+    <div>
+      <div class="section-label">Starter templates</div>
+      <div class="chips" id="chips"></div>
+    </div>
+
+  </div>
+
+  <!-- ════════════════════════ RIGHT COLUMN ══════════════════════ -->
+  <div class="right-col">
+
+    <!-- HISTORY -->
+    <div class="history-section">
+      <div class="section-label">Prompt history (last 5)</div>
+      <div class="history-list" id="history-list">
+        <span class="hist-empty">No history yet — run your first prompt.</span>
+      </div>
+    </div>
+
+    <!-- RESPONSE -->
+    <div class="response-section">
+      <div class="section-label">Response</div>
+      <div id="response-out" style="color:var(--muted);font-style:italic;">// Output will appear here…</div>
+      <div class="meta-bar" id="meta-bar">
+        <div class="meta-item">Model <span id="meta-model">—</span></div>
+        <div class="meta-item">Time <span id="meta-time">—</span></div>
+      </div>
+      <button class="copy-btn" onclick="copyResponse()">Copy response</button>
+    </div>
+
+  </div>
+
+</div>
+
+<footer>
+  Agent 04 of 97 &nbsp;|&nbsp; Built by Han Han &nbsp;|&nbsp;
+  <a href="https://hhanng.github.io/" target="_blank">hhanng.github.io</a>
+</footer>
+
+<script>
+// ──────────────────────────────────────────────────
+//  CONFIG  — replace with your free key from aistudio.google.com
+// ──────────────────────────────────────────────────
+const GEMINI_API_KEY = 'YOUR_KEY_HERE';
+const GEMINI_ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${GEMINI_API_KEY}`;
+
+// ──────────────────────────────────────────────────
+//  TEMPLATES
+// ──────────────────────────────────────────────────
+const TEMPLATES = [
+  "Explain this like I'm a beginner: ",
+  "Write a Python function that: ",
+  "Give me 5 creative ideas for: ",
+  "Summarize this in 3 bullet points: ",
+  "Debug this code and explain the fix: ",
+  "Translate this to Vietnamese: ",
+];
+
+(function buildChips() {
+  const row = document.getElementById('chips');
+  TEMPLATES.forEach(t => {
+    const btn = document.createElement('button');
+    btn.className = 'chip';
+    btn.textContent = t.trim().replace(/:?\s*$/, '');
+    btn.onclick = () => {
+      document.getElementById('prompt').value = t;
+      onInput();
+      document.getElementById('prompt').focus();
+    };
+    row.appendChild(btn);
+  });
+})();
+
+// ──────────────────────────────────────────────────
+//  CHAR COUNTER
+// ──────────────────────────────────────────────────
+function onInput() {
+  const n = document.getElementById('prompt').value.length;
+  document.getElementById('char-count').textContent = n.toLocaleString();
+}
+
+// ──────────────────────────────────────────────────
+//  TEMPERATURE LABEL
+// ──────────────────────────────────────────────────
+function onTempChange(v) {
+  document.getElementById('temp-val').textContent = v;
+  const n = parseFloat(v);
+  const desc = n <= 0.2 ? 'precise / deterministic'
+             : n <= 0.5 ? 'focused'
+             : n <= 0.7 ? 'balanced'
+             : n <= 0.9 ? 'creative'
+             : 'highly random';
+  document.getElementById('temp-desc').textContent = desc;
+}
+
+// ──────────────────────────────────────────────────
+//  RUN PROMPT
+// ──────────────────────────────────────────────────
+async function runPrompt() {
+  const prompt   = document.getElementById('prompt').value.trim();
+  const temp     = parseFloat(document.getElementById('temp').value);
+  const maxTok   = parseInt(document.getElementById('tokens').value, 10);
+  const respEl   = document.getElementById('response-out');
+
+  if (!prompt) {
+    showError('Please enter a prompt first.');
+    return;
+  }
+
+  setLoading(true);
+  respEl.style.color = 'var(--muted)';
+  respEl.style.fontStyle = 'italic';
+  respEl.textContent = '// Calling Gemini Pro…';
+  document.getElementById('meta-model').textContent = '—';
+  document.getElementById('meta-time').textContent  = '—';
+
+  const t0 = performance.now();
+
+  try {
+    const res = await fetch(GEMINI_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { temperature: temp, maxOutputTokens: maxTok }
+      })
+    });
+
+    const elapsed = Math.round(performance.now() - t0);
+
+    if (!res.ok) {
+      const body = await res.text();
+      throw new Error(`HTTP ${res.status} — ${body.slice(0, 250)}`);
+    }
+
+    const data = await res.json();
+    const text = data.candidates?.[0]?.content?.parts?.[0]?.text ?? '(empty response)';
+
+    respEl.style.color = 'var(--text)';
+    respEl.style.fontStyle = 'normal';
+    respEl.textContent = text;
+
+    document.getElementById('meta-model').textContent = 'gemini-pro';
+    document.getElementById('meta-time').textContent  = elapsed + ' ms';
+
+    saveHistory(prompt);
+    renderHistory();
+
+  } catch (err) {
+    showError(err.message);
+  } finally {
+    setLoading(false);
+  }
+}
+
+function setLoading(on) {
+  document.getElementById('run-btn').disabled   = on;
+  document.getElementById('spinner').style.display  = on ? 'inline-block' : 'none';
+  document.getElementById('run-text').textContent   = on ? 'Running…' : '▶  Run Prompt';
+}
+
+function showError(msg) {
+  const el = document.getElementById('response-out');
+  el.innerHTML = `<div class="error-box">⚠ ${escHtml(msg)}</div>`;
+  el.style.color = '';
+  el.style.fontStyle = '';
+}
+
+// ──────────────────────────────────────────────────
+//  COPY
+// ──────────────────────────────────────────────────
+function copyResponse() {
+  const text = document.getElementById('response-out').textContent.trim();
+  if (!text || text === '// Output will appear here…' || text.startsWith('//')) return;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.querySelector('.copy-btn');
+    btn.textContent = 'Copied!';
+    setTimeout(() => { btn.textContent = 'Copy response'; }, 2000);
+  });
+}
+
+// ──────────────────────────────────────────────────
+//  PROMPT HISTORY
+// ──────────────────────────────────────────────────
+const HIST_KEY = 'gp-history-v1';
+
+function loadHistory() {
+  try { return JSON.parse(localStorage.getItem(HIST_KEY)) || []; }
+  catch { return []; }
+}
+
+function saveHistory(prompt) {
+  let h = loadHistory().filter(x => x.text !== prompt);
+  h.unshift({ text: prompt, ts: new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) });
+  if (h.length > 5) h = h.slice(0, 5);
+  localStorage.setItem(HIST_KEY, JSON.stringify(h));
+}
+
+function renderHistory() {
+  const h  = loadHistory();
+  const el = document.getElementById('history-list');
+
+  if (h.length === 0) {
+    el.innerHTML = '<span class="hist-empty">No history yet — run your first prompt.</span>';
+    return;
+  }
+
+  el.innerHTML = '';
+  h.forEach(item => {
+    const div = document.createElement('div');
+    div.className = 'hist-item';
+    div.title = item.text;
+    div.innerHTML = `
+      <span class="hist-text">${escHtml(item.text)}</span>
+      <span class="hist-time">${item.ts}</span>
+    `;
+    div.onclick = () => {
+      document.getElementById('prompt').value = item.text;
+      onInput();
+      document.getElementById('prompt').focus();
+    };
+    el.appendChild(div);
+  });
+}
+
+// ──────────────────────────────────────────────────
+//  UTILS
+// ──────────────────────────────────────────────────
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── INIT
+renderHistory();
+</script>
+
+</body>
+</html>
