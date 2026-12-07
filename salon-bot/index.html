@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Salon Bot | Han Han Nguyen</title>
+  <meta name="description" content="An AI text-message front desk for a nail salon: answers prices and hours, takes booking requests, and alerts the manager." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root { --pink: #ffb7c5; --pink-dark: #e08da0; --cream: #fff9fa; --ink: #1f2a1b; --muted: #5b6157; --line: #f3d6dd; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 24px; font-family: "Poppins", system-ui, sans-serif; color: var(--ink); line-height: 1.6;
+      background: radial-gradient(circle at 70% 15%, #fff0f5 0%, #fff5f8 60%, #ffffff 100%); min-height: 100vh;
+    }
+    main { max-width: 860px; margin: 0 auto; background: var(--cream); border-radius: 24px; padding: 40px 32px; box-shadow: 0 10px 30px rgba(0,0,0,.05); }
+    a { color: var(--pink-dark); }
+    .back { font-size: .9rem; text-decoration: none; }
+    .tag { font-size: .8rem; font-weight: 600; color: var(--pink-dark); letter-spacing: .02em; margin: 20px 0 4px; }
+    h1 { margin: 0 0 8px; font-size: 2rem; }
+    h2 { margin: 36px 0 12px; font-size: 1.2rem; }
+    .lead { color: var(--muted); margin: 0; }
+    .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .step { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; font-size: .9rem; }
+    .arrow { color: var(--pink-dark); font-weight: 700; }
+    .chat { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 10px; }
+    .msg { max-width: 78%; padding: 9px 14px; border-radius: 16px; font-size: .92rem; }
+    .them { align-self: flex-start; background: #f1f1f1; border-bottom-left-radius: 4px; }
+    .bot { align-self: flex-end; background: var(--pink); border-bottom-right-radius: 4px; }
+    .alert { align-self: center; font-size: .8rem; color: var(--muted); background: #fff5f8; border: 1px dashed var(--pink-dark); border-radius: 10px; padding: 6px 10px; }
+    .note { font-size: .8rem; color: var(--muted); margin-top: 8px; }
+    ul { padding-left: 20px; margin: 0; }
+    li { margin: 4px 0; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+    .box { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; font-size: .9rem; }
+    .box b { display: block; margin-bottom: 4px; }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="back" href="../">&larr; Back to portfolio</a>
+    <div class="tag">AI for Small Business · TypeScript · Claude API · Twilio</div>
+    <h1>Salon Bot</h1>
+    <p class="lead">An AI front desk that answers a nail salon's text messages. It quotes prices and hours from the salon's real menu, takes booking requests, and texts the manager whenever a person needs to step in. Being set up with a nail salon in Dallas.</p>
+
+    <h2>How it works</h2>
+    <div class="flow" role="list" aria-label="How a text moves through the bot">
+      <span class="step" role="listitem">Customer texts the salon</span><span class="arrow" aria-hidden="true">&rarr;</span>
+      <span class="step" role="listitem">Claude reads it with the salon's menu, hours and policies</span><span class="arrow" aria-hidden="true">&rarr;</span>
+      <span class="step" role="listitem">Checks salon hours</span><span class="arrow" aria-hidden="true">&rarr;</span>
+      <span class="step" role="listitem">Saves a booking request</span><span class="arrow" aria-hidden="true">&rarr;</span>
+      <span class="step" role="listitem">Texts the manager to confirm</span>
+    </div>
+
+    <h2>Example texts</h2>
+    <div class="chat">
+      <div class="msg them">How much is a gel manicure?</div>
+      <div class="msg bot">A gel manicure is $45: the classic manicure ($25) plus the gel polish upgrade ($20).</div>
+      <div class="msg them">Can I come Sunday at 7pm?</div>
+      <div class="msg bot">Sorry, we close at 6 PM on Sundays. Would 3 PM work instead?</div>
+      <div class="msg them">Yes, 3 PM please. I'm Maria</div>
+      <div class="msg bot">Thanks Maria, the salon got your request and will text to confirm soon.</div>
+      <div class="alert">Manager alert: booking request from Maria, classic manicure, Sunday 3:00 PM. Please book it and text her.</div>
+    </div>
+    <p class="note">A scripted example of the flow the bot runs. The salon's booking app has no API, so the bot never claims a slot is booked: it sends a request and the salon confirms.</p>
+
+    <h2>What it does</h2>
+    <div class="grid">
+      <div class="box"><b>Answers questions</b>Prices, hours, walk-ins, gift cards and FAQs, only from the salon's own data. Replies in English, Vietnamese or Spanish.</div>
+      <div class="box"><b>Takes booking requests</b>Checks opening hours, rejects past or closed times, then saves the request and alerts the manager.</div>
+      <div class="box"><b>Knows when to hand off</b>Complaints, refunds, injuries and party bookings go straight to a person.</div>
+      <div class="box"><b>Missed-call text-back</b>When a call is missed, the caller gets a text so they can book by message.</div>
+      <div class="box"><b>Manager tools</b>A 9 AM text with today's bookings and waiting requests, day-before reminder previews, and a weekly report of the most-asked questions.</div>
+      <div class="box"><b>Built to be safe</b>Webhooks verify Twilio signatures, one customer's texts run in order, and a pre-push check blocks API keys from reaching git.</div>
+    </div>
+
+    <h2>Tech</h2>
+    <ul>
+      <li>Node.js + TypeScript, Express webhooks for Twilio SMS and voice</li>
+      <li>Claude API with tool use (check hours, request appointment, hand off to staff)</li>
+      <li>27 automated tests that run against a fake Claude API, so testing costs nothing</li>
+      <li>Built by Han with a team of AI coding agents working from a shared task plan</li>
+    </ul>
+  </main>
+</body>
+</html>
