@@ -16,7 +16,9 @@ inside a 3D-printed fish tank.
 - **The fish reacts.** Below 68 °F Bubbles slows down and shivers. Above 84 °F
   he speeds up. In between he just swims.
 - **Chimes on the hour.** Two short beeps from a passive buzzer at the top of
-  every hour.
+  every hour, and a three-note jingle at power-on. Temperature never makes a
+  sound — an earlier version beeped on crossing the cold threshold and chirped
+  all evening as the room hovered right at 68 °F.
 
 ## Hardware
 
@@ -26,7 +28,7 @@ inside a 3D-printed fish tank.
 | 1.3" OLED, SH1106 | 7-pin SPI |
 | DS18B20 module (Keyes) | 4.7 kΩ pull-up already on the board |
 | Passive buzzer module (Keyes) | transistor-driven |
-| Female-to-female jumpers | no breadboard needed |
+| Female-to-female jumpers, 20 cm | 13 needed; no breadboard |
 
 ### Wiring
 
@@ -54,7 +56,7 @@ transistor keeps 5 V away from the ESP32's pin.
 
 ## Firmware
 
-[`firmware/bubbles_clock.ino`](firmware/bubbles_clock.ino) — Arduino IDE, board
+[`firmware/bubbles_clock/bubbles_clock.ino`](firmware/bubbles_clock/bubbles_clock.ino) — Arduino IDE, board
 "ESP32 Dev Module".
 
 Libraries: `Adafruit_GFX`, `Adafruit_SH110X`, `OneWire`, `DallasTemperature`.
@@ -69,11 +71,22 @@ a conversion and collects it a few frames later.
 
 ## The tank
 
-![Tank renders](media/tank-strip.png)
+<p>
+  <img src="media/tank-assembled.png" width="24%" alt="Assembled">
+  <img src="media/tank-front-shell.png" width="24%" alt="Front shell, inside">
+  <img src="media/tank-back-shell.png" width="24%" alt="Back shell">
+  <img src="media/tank-from-above.png" width="24%" alt="From above">
+</p>
 
 Two printed halves, 72 × 58 × 89 mm, joined by four corner pins — no screws.
 Open top, like a real tank, so the wiring drops in from above, plus a separate
 lid that sits on the rim and keeps the dust out.
+
+Sizing it is the part that's easy to get wrong. The first version was
+58 × 42 × 66 mm and the bundle of 20 cm jumpers simply would not fit. If you
+leave the jumpers uncut, allow at least 120 cm³ of free interior for the boards
+and the coil together, and 25 mm of clear depth behind the screen. This tank
+gives roughly double that.
 
 - [`hardware/tank_front.stl`](hardware/tank_front.stl) — window and screen pocket
 - [`hardware/tank_back.stl`](hardware/tank_back.stl) — USB slot and sensor port
@@ -88,3 +101,5 @@ overhang).
 ## License
 
 MIT
+
+Live write-up: <https://vuhanhan.com/bubbles/>

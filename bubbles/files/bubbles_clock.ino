@@ -1,25 +1,17 @@
 #include <SPI.h>
 #include <WiFi.h>
+#include <WiFiClientSecure.h>
+#include <HTTPClient.h>
+#include <Preferences.h>
 #include <time.h>
 #include <OneWire.h>
 #include <DallasTemperature.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_SH110X.h>
 
-// =====================================================================
-//  FILL IN YOUR WIFI BELOW. 2.4 GHz networks only - ESP32 cannot see
-//  5 GHz. Keep the quotes, just type between them.
-// =====================================================================
-//  You can list more than one network. It tries them in order and uses
-//  whichever is reachable, so you can keep home WiFi AND a phone hotspot.
-struct WifiNetwork { const char* ssid; const char* password; };
-
-WifiNetwork WIFI_NETWORKS[] = {
-  { "", "" },     // 1. home WiFi   <-- your network name and password
-  { "", "" },     // 2. phone hotspot  <-- your network name and password
-};
-const int WIFI_COUNT = sizeof(WIFI_NETWORKS) / sizeof(WIFI_NETWORKS[0]);
-// =====================================================================
+// WiFi names/passwords, the Bubbles Studio address and your pairing code all
+// live in config.h (copy config.example.h to config.h and fill it in).
+#include "config.h"
 
 // Chime: 2 short beeps at the top of every hour.
 // Quiet hours - no chiming between these (set both to -1 to always chime).
@@ -135,7 +127,164 @@ unsigned long lastTempRequest = 0;
 
 // Chime state
 int  lastChimeKey  = -1;
-int  lastMoodBeep  = 0;   // 0 = normal, -1 = cold, 1 = warm
+
+// ---------- Custom pet from Bubbles Studio ----------
+// 32x24 px, 1 bit per pixel, 4 bytes per row, MSB first. Two animation frames
+// back to back (192 bytes), drawn facing right and mirrored for left.
+const int PET_W = 32, PET_H = 24, PET_FRAME_BYTES = 96;
+uint8_t petSprite[PET_FRAME_BYTES * 2];
+char    petName[11] = "";
+bool    havePet = false;
+uint32_t petRev = 0;
+Preferences prefs;
+
+// Handed from the network task (core 0) to loop() (core 1)
+uint8_t pendingSprite[PET_FRAME_BYTES * 2];
+char    pendingName[11];
+uint32_t pendingRev = 0;
+volatile bool pendingReady = false;
+volatile uint32_t knownRev = 0;
+
+bool decodeHex(const char* hex, uint8_t* out, int n) {
+  for (int i = 0; i < n; i++) {
+    int v = 0;
+    for (int k = 0; k < 2; k++) {
+      char c = hex[i * 2 + k];
+      int d;
+      if (c >= '0' && c <= '9') d = c - '0';
+      else if (c >= 'a' && c <= 'f') d = c - 'a' + 10;
+      else if (c >= 'A' && c <= 'F') d = c - 'A' + 10;
+      else return false;
+      v = v * 16 + d;
+    }
+    out[i] = (uint8_t)v;
+  }
+  return true;
+}
+
+void savePet() {
+  prefs.begin("bubbles", false);
+  prefs.putBool("have", havePet);
+  prefs.putUInt("rev", petRev);
+  prefs.putString("name", petName);
+  prefs.putBytes("sprite", petSprite, sizeof(petSprite));
+  prefs.end();
+}
+
+void loadPet() {
+  prefs.begin("bubbles", true);
+  havePet = prefs.getBool("have", false);
+  petRev = prefs.getUInt("rev", 0);
+  String n = prefs.getString("name", "");
+  n.toCharArray(petName, sizeof(petName));
+  if (havePet && prefs.getBytes("sprite", petSprite, sizeof(petSprite)) != sizeof(petSprite)) havePet = false;
+  prefs.end();
+  knownRev = petRev;
+  Serial.printf("Saved pet: %s (rev %u)\n", havePet ? petName : "goldfish", (unsigned)petRev);
+}
+
+// Called from loop(): swap in a freshly downloaded pet.
+void applyPendingPet() {
+  if (!pendingReady) return;
+  bool blank = true;
+  for (int i = 0; i < PET_FRAME_BYTES * 2; i++) if (pendingSprite[i]) { blank = false; break; }
+  if (blank) {                       // an all-empty sprite means "bring the goldfish back"
+    havePet = false;
+    petName[0] = 0;
+  } else {
+    memcpy(petSprite, pendingSprite, sizeof(petSprite));
+    strncpy(petName, pendingName, 10);
+    petName[10] = 0;
+    havePet = true;
+  }
+  petRev = pendingRev;
+  knownRev = pendingRev;
+  savePet();
+  pendingReady = false;
+  Serial.printf("New pet: %s (rev %u)\n", havePet ? petName : "goldfish", (unsigned)petRev);
+}
+
+void drawPet(int cx, int cy, bool wag, bool facingRight) {
+  const uint8_t* f = petSprite + (wag ? 0 : PET_FRAME_BYTES);
+  int x0 = cx - PET_W / 2, y0 = cy - PET_H / 2;
+  for (int y = 0; y < PET_H; y++) {
+    for (int bx = 0; bx < PET_W / 8; bx++) {
+      uint8_t b = f[y * (PET_W / 8) + bx];
+      if (!b) continue;
+      for (int k = 0; k < 8; k++) {
+        if (b & (0x80 >> k)) {
+          int px = bx * 8 + k;
+          if (!facingRight) px = PET_W - 1 - px;
+          display.drawPixel(x0 + px, y0 + y, SH110X_WHITE);
+        }
+      }
+    }
+  }
+}
+
+// ---- tiny JSON helpers (the reply is one flat object, no library needed) ----
+bool jsonNumber(const String& s, const char* key, uint32_t& out) {
+  int i = s.indexOf(String("\"") + key + "\":");
+  if (i < 0) return false;
+  out = (uint32_t)s.substring(i + strlen(key) + 3).toInt();
+  return true;
+}
+bool jsonString(const String& s, const char* key, String& out) {
+  String pat = String("\"") + key + "\":\"";
+  int i = s.indexOf(pat);
+  if (i < 0) return false;
+  i += pat.length();
+  int j = s.indexOf('"', i);
+  if (j < 0) return false;
+  out = s.substring(i, j);
+  return true;
+}
+
+// Runs on core 0 so the slow HTTPS handshake never stalls the animation.
+void pollOnce() {
+  if (strlen(DEVICE_CODE) < 12 || strlen(STUDIO_URL) == 0) return;
+  if (WiFi.status() != WL_CONNECTED || pendingReady) return;
+
+  WiFiClientSecure client;
+  client.setInsecure();              // the pairing code is the secret, not the connection
+  HTTPClient http;
+  String url = String(STUDIO_URL) + "/rest/v1/rpc/bubbles_get_pet";
+  if (!http.begin(client, url)) return;
+  http.setTimeout(6000);
+  http.addHeader("apikey", STUDIO_KEY);
+  http.addHeader("Authorization", String("Bearer ") + STUDIO_KEY);
+  http.addHeader("Content-Type", "application/json");
+  String body = String("{\"p_code\":\"") + DEVICE_CODE + "\",\"p_have\":" + String((uint32_t)knownRev) + "}";
+  int status = http.POST(body);
+  if (status == 200) {
+    String resp = http.getString();
+    uint32_t rev = 0;
+    String sprite, name;
+    if (jsonNumber(resp, "rev", rev) && rev != 0 && rev != knownRev &&
+        jsonString(resp, "sprite", sprite) && sprite.length() == PET_FRAME_BYTES * 4 &&
+        decodeHex(sprite.c_str(), pendingSprite, PET_FRAME_BYTES * 2)) {
+      if (!jsonString(resp, "name", name)) name = "PET";
+      memset(pendingName, 0, sizeof(pendingName));
+      for (int i = 0; i < 10 && i < (int)name.length(); i++) {
+        char c = name[i];
+        pendingName[i] = (c >= 32 && c < 127) ? c : '?';
+      }
+      pendingRev = rev;
+      pendingReady = true;
+    }
+  } else {
+    Serial.printf("Pet check failed: HTTP %d\n", status);
+  }
+  http.end();
+}
+
+void petTask(void*) {
+  vTaskDelay(pdMS_TO_TICKS(4000));
+  for (;;) {
+    pollOnce();
+    vTaskDelay(pdMS_TO_TICKS(10000));   // check every 10 seconds
+  }
+}
 
 // ---------- Buzzer ----------
 // Works for both active and passive buzzers: we toggle the pin ourselves
@@ -163,11 +312,6 @@ void startupJingle() {
   beep(880, 70);  delay(40);
   beep(1175, 70); delay(40);
   beep(1568, 110);
-}
-
-void moodBeep(bool cold) {
-  if (cold) { beep(600, 90); delay(60); beep(450, 160); }
-  else      { beep(1200, 90); delay(60); beep(1600, 160); }
 }
 
 bool inQuietHours(int hour) {
@@ -208,6 +352,8 @@ void setup() {
   display.clearDisplay();
   display.display();
 
+  loadPet();
+
   delay(300);                       // let the DS18B20 power up
   sensors.begin();
   sensors.setResolution(9);         // 9-bit: ~94 ms per reading
@@ -243,6 +389,8 @@ void setup() {
     bootMessage("No WiFi yet.", "Will keep trying.");
     delay(1200);
   }
+
+  xTaskCreatePinnedToCore(petTask, "pet", 12288, NULL, 1, NULL, 0);
 }
 
 // Retried once a minute so the clock catches up whenever a network
@@ -293,6 +441,7 @@ void loop() {
   display.clearDisplay();
   frameCount++;
 
+  applyPendingPet();
   readTemperatureAsync();
   retryWifi();
 
@@ -311,11 +460,7 @@ void loop() {
   // ---- mood from real temperature ----
   bool isCold = (!isnan(tempF) && tempF < COLD_BELOW);
   bool isWarm = (!isnan(tempF) && tempF > WARM_ABOVE);
-  int mood = isCold ? -1 : (isWarm ? 1 : 0);
-  if (mood != lastMoodBeep) {
-    if (mood != 0 && (!haveTime || !inQuietHours(tmNow.tm_hour))) moodBeep(isCold);
-    lastMoodBeep = mood;
-  }
+  // Temperature only changes how the fish looks and moves - it never beeps.
 
   if (digitalRead(TILT_PIN) == LOW) shakeTimer = 25;
   bool startled = (shakeTimer > 0);
@@ -358,7 +503,7 @@ void loop() {
     bubbles[i].y -= bubbles[i].speed * (startled ? 2.0 : 1.0);
     if (bubbles[i].y < 13) {
       if (bubbles[i].origin == 0) {
-        bubbles[i].x = fishX + fishDir * 13;
+        bubbles[i].x = fishX + fishDir * (havePet ? 17 : 13);
         bubbles[i].y = bobY - 1;
       } else if (bubbles[i].origin == 1) {
         bubbles[i].x = 12;  bubbles[i].y = 47;
@@ -384,11 +529,17 @@ void loop() {
     if (fishDir == 1) sprite = wag ? FISH_R_1 : FISH_R_2;
     else              sprite = wag ? FISH_L_1 : FISH_L_2;
   }
-  display.drawBitmap((int)fishX - 12, bobY - 8, sprite, 24, 16, SH110X_WHITE);
+  if (havePet) {
+    bool wagPet = startled ? false : ((frameCount / 3) % 2 == 0);
+    drawPet((int)fishX, bobY, wagPet, fishDir == 1);
+  } else {
+    display.drawBitmap((int)fishX - 12, bobY - 8, sprite, 24, 16, SH110X_WHITE);
+  }
 
   if (isCold) {
-    display.drawLine((int)fishX - 13, bobY - 9, (int)fishX - 10, bobY - 11, SH110X_WHITE);
-    display.drawLine((int)fishX + 10, bobY - 11, (int)fishX + 13, bobY - 9, SH110X_WHITE);
+    int hx = havePet ? 17 : 13, hy = havePet ? 13 : 9;
+    display.drawLine((int)fishX - hx, bobY - hy, (int)fishX - hx + 3, bobY - hy - 2, SH110X_WHITE);
+    display.drawLine((int)fishX + hx - 3, bobY - hy - 2, (int)fishX + hx, bobY - hy, SH110X_WHITE);
   }
 
   // 6. Top bar: clock on the left, temperature on the right, mood in between
@@ -419,7 +570,7 @@ void loop() {
   if (startled)      status = SHOCK_TEXT;
   else if (isCold)   status = COLD_TEXT;
   else if (isWarm)   status = WARM_TEXT;
-  else if ((frameCount / 120) % 2 == 0) status = FISH_NAME;
+  else if ((frameCount / 120) % 2 == 0) status = havePet ? petName : FISH_NAME;
   if (status) {
     int w = strlen(status) * 6;
     display.setCursor(64 - w / 2, 1);
