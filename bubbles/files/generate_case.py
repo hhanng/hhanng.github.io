@@ -1,0 +1,116 @@
+"""Goldfish Mini Desk Aquarium case -> two printable STL halves."""
+import numpy as np, trimesh
+from shapely.geometry import box as sbox
+
+ENG = 'manifold'
+
+# ---- dimensions (mm) ----
+W, D, H   = 72.0, 58.0, 82.0   # body, excluding feet (roomy: ~15 jumper wires)
+WALL      = 2.4
+FRONTWALL = 3.0                # thicker: holds the screen pocket
+FLOOR     = 2.6
+R         = 6.0                # corner radius
+FEET_H    = 7.0
+FEET_R    = 4.5
+RIM_H     = 5.0
+RIM_OUT   = 2.0
+WIN_W, WIN_HT = 31.0, 18.5     # OLED window
+PCB_W, PCB_HT = 40.5, 38.5     # generous: fits boards with corner mounting ears
+PCB_DEPTH = 2.2
+USB_W, USB_HT = 14.0, 8.0
+SPLIT     = 0.0                # y plane that separates the halves
+
+Z0 = FEET_H                    # body bottom
+Z1 = FEET_H + H                # body top  (= 73)
+WIN_CZ = Z0 + 37.0             # window centre: low, so the screen header clears the top
+
+def rrect(w, d, r):
+    r = max(r, 0.01)
+    return sbox(-(w/2-r), -(d/2-r), w/2-r, d/2-r).buffer(r, resolution=24)
+
+def prism(poly, z0, z1):
+    m = trimesh.creation.extrude_polygon(poly, z1 - z0)
+    m.apply_translation([0, 0, z0])
+    return m
+
+def cyl(r, y0, y1, x, z):
+    """cylinder with its axis along Y"""
+    m = trimesh.creation.cylinder(radius=r, height=y1 - y0, sections=48)
+    m.apply_transform(trimesh.transformations.rotation_matrix(np.pi/2, [1, 0, 0]))
+    m.apply_translation([x, (y0 + y1) / 2, z])
+    return m
+
+def brick(x0, x1, y0, y1, z0, z1):
+    m = trimesh.creation.box(extents=[x1-x0, y1-y0, z1-z0])
+    m.apply_translation([(x0+x1)/2, (y0+y1)/2, (z0+z1)/2])
+    return m
+
+U = lambda *p: trimesh.boolean.union(list(p), engine=ENG)
+S = lambda a, *p: trimesh.boolean.difference([a, *p], engine=ENG)
+I = lambda a, b: trimesh.boolean.intersection([a, b], engine=ENG)
+
+# ---- outer solid ----
+body = prism(rrect(W, D, R), Z0, Z1 - RIM_H)
+rim  = prism(rrect(W + 2*RIM_OUT, D + 2*RIM_OUT, R + RIM_OUT), Z1 - RIM_H, Z1)
+feet = U(*[cyl(FEET_R, -0.0, 0.0, 0, 0) for _ in range(0)]) if False else None
+foot_list = []
+for sx in (-1, 1):
+    for sy in (-1, 1):
+        f = trimesh.creation.cylinder(radius=FEET_R, height=FEET_H + 3, sections=40)
+        f.apply_translation([sx*(W/2 - FEET_R - 2.0), sy*(D/2 - FEET_R - 2.0), (FEET_H + 3)/2])
+        foot_list.append(f)
+solid = U(body, rim, *foot_list)
+
+# ---- hollow it out (open top, like a real tank) ----
+cavity = prism(rrect(W - 2*WALL, D - 2*WALL, R - WALL), Z0 + FLOOR, Z1 + 2)
+shell = S(solid, cavity)
+
+# ---- front window + screen pocket ----
+yf = -D/2
+win = brick(-WIN_W/2, WIN_W/2, yf - 3, yf + FRONTWALL + 1, WIN_CZ - WIN_HT/2, WIN_CZ + WIN_HT/2)
+pocket = brick(-PCB_W/2, PCB_W/2, yf + FRONTWALL - PCB_DEPTH, yf + FRONTWALL + 0.001,
+               WIN_CZ - PCB_HT/2, WIN_CZ + PCB_HT/2)
+shell = S(shell, win, pocket)
+
+# thicken the front wall inward so the pocket has material to bite into
+pad = brick(-PCB_W/2 - 3, PCB_W/2 + 3, yf + WALL, yf + FRONTWALL,
+            WIN_CZ - PCB_HT/2 - 3, WIN_CZ + PCB_HT/2 + 3)
+shell = U(shell, S(pad, win, pocket))
+
+# ---- USB slot in the back wall ----
+yb = D/2
+usb = brick(-USB_W/2, USB_W/2, yb - WALL - 1, yb + 3, Z0 + FLOOR + 1, Z0 + FLOOR + 1 + USB_HT)
+shell = S(shell, usb)
+
+# ---- pass-through so the DS18B20 can sit outside and read room air ----
+tmp_hole = brick(W/2 - WALL - 20, W/2 - WALL - 8, yb - WALL - 1, yb + 3,
+                 Z1 - RIM_H - 24, Z1 - RIM_H - 14)
+shell = S(shell, tmp_hole)
+
+# ---- alignment bosses + pins ----
+BX, BZ = W/2 - WALL - 5.0, None
+boss_pos = [( BX, Z0 + FLOOR + 6.0), (-BX, Z0 + FLOOR + 6.0),
+            ( BX, Z1 - RIM_H - 6.0), (-BX, Z1 - RIM_H - 6.0)]
+
+front_bosses, back_bosses, pins, pinholes = [], [], [], []
+for x, z in boss_pos:
+    front_bosses.append(cyl(3.6, yf + FRONTWALL - 0.5, SPLIT, x, z))
+    pins.append(cyl(1.5, SPLIT - 0.001, SPLIT + 4.0, x, z))
+    back_bosses.append(cyl(3.6, SPLIT, yb - WALL + 0.5, x, z))
+    pinholes.append(cyl(1.75, SPLIT - 0.1, SPLIT + 4.6, x, z))
+
+# ---- split into the two halves ----
+BIG = 300
+front_space = brick(-BIG, BIG, -BIG, SPLIT, -BIG, BIG)
+back_space  = brick(-BIG, BIG, SPLIT, BIG, -BIG, BIG)
+
+front = U(I(shell, front_space), *front_bosses, *pins)
+back  = S(U(I(shell, back_space), *back_bosses), *pinholes)
+
+for name, m in (("tank_front", front), ("tank_back", back)):
+    m.merge_vertices()
+    m.update_faces(m.nondegenerate_faces())
+    m.fix_normals()
+    print(f"{name}: watertight={m.is_watertight}  volume={m.volume/1000:.1f} cm3  "
+          f"bbox={np.round(m.extents,1)}")
+    m.export(f"/home/claude/tank/{name}.stl")
