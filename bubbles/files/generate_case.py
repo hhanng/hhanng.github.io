@@ -1,4 +1,6 @@
-"""Goldfish Mini Desk Aquarium case -> two printable STL halves."""
+"""Goldfish Mini Desk Aquarium case -> two printable STL halves + a separate lid."""
+import os
+OUT = os.path.dirname(os.path.abspath(__file__))
 import numpy as np, trimesh
 from shapely.geometry import box as sbox
 
@@ -113,4 +115,26 @@ for name, m in (("tank_front", front), ("tank_back", back)):
     m.fix_normals()
     print(f"{name}: watertight={m.is_watertight}  volume={m.volume/1000:.1f} cm3  "
           f"bbox={np.round(m.extents,1)}")
-    m.export(f"/home/claude/tank/{name}.stl")
+    m.export(os.path.join(OUT, f"{name}.stl"))
+
+# ---- separate lid (prints flat, plug facing up, no supports) ----
+LID_T    = 3.0     # plate thickness
+PLUG_H   = 4.0     # how far the lip sinks into the tank
+FIT      = 0.4     # clearance per side so it drops in after printing
+PLUG_W   = 1.6     # lip wall thickness
+iw, idp, ir = W - 2*WALL, D - 2*WALL, R - WALL
+plate = prism(rrect(W + 2*RIM_OUT, D + 2*RIM_OUT, R + RIM_OUT), 0, LID_T)
+plug  = S(prism(rrect(iw - 2*FIT, idp - 2*FIT, ir - FIT), LID_T - 0.001, LID_T + PLUG_H),
+          prism(rrect(iw - 2*FIT - 2*PLUG_W, idp - 2*FIT - 2*PLUG_W, ir - FIT - PLUG_W),
+                LID_T, LID_T + PLUG_H + 1))
+lid = U(plate, plug)
+lid.merge_vertices(); lid.update_faces(lid.nondegenerate_faces()); lid.fix_normals()
+print(f"tank_lid: watertight={lid.is_watertight}  volume={lid.volume/1000:.1f} cm3  bbox={np.round(lid.extents,1)}")
+lid.export(os.path.join(OUT, "tank_lid.stl"))
+
+# sanity check: lid seated on the tank must not collide with the shell
+seated = lid.copy()
+seated.apply_transform(trimesh.transformations.rotation_matrix(np.pi, [1, 0, 0]))  # plug down
+seated.apply_translation([0, 0, Z1 + LID_T])                                    # plate rests on the rim
+clash = I(U(front, back), seated)
+print("lid/tank overlap volume (mm3):", round(clash.volume, 3) if len(clash.faces) else 0.0)
