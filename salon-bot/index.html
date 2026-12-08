@@ -38,6 +38,54 @@
     .box b { display: block; margin-bottom: 4px; }
     .tree-wrap { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 12px; overflow-x: auto; }
     .tree { display: block; width: 100%; min-width: 640px; height: auto; font-family: "Poppins", system-ui, sans-serif; }
+    /* Mobile-only version of the "what happens" diagram: hidden on desktop. */
+    .tree-mobile { display: none; }
+    .path { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 12px 14px; }
+    .path + .path { margin-top: 12px; }
+    .path-head { margin: 0 0 10px; }
+    .path-head small { display: block; font-size: .64rem; letter-spacing: .16em; color: #4f5d75; }
+    .path-head b { font-size: .98rem; color: #2d3142; }
+    .pstep { border: 1.2px solid #2d3142; border-radius: 8px; background: #fff; padding: 8px 12px; text-align: center; }
+    .pstep small { display: block; font-size: .6rem; letter-spacing: .16em; color: #4f5d75; }
+    .pstep b { display: block; font-size: .9rem; color: #2d3142; line-height: 1.3; }
+    .pstep span { display: block; font-size: .78rem; color: #4f5d75; line-height: 1.35; }
+    .pstep.owner { border-style: dashed; }
+    .pstep.done { border-color: #bf4520; background: rgba(191,69,32,.08); }
+    .pstep.done small { color: #bf4520; }
+    .down { text-align: center; color: #4f5d75; font-size: 1.1rem; line-height: 1.3; }
+    .split-label { text-align: center; font-size: .72rem; color: #4f5d75; margin: 0; }
+    .split { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 12px; font-size: .78rem; color: #4f5d75; }
+    .legend i { display: inline-block; width: 16px; height: 11px; border-radius: 2px; border: 1.2px solid #2d3142; background: #fff; vertical-align: -1px; margin-right: 6px; }
+    .legend i.o { border-style: dashed; }
+    .legend i.d { border-color: #bf4520; background: rgba(191,69,32,.08); }
+
+    /* ---- Phone layout (<= 640px). Desktop/tablet styles above are untouched. ---- */
+    @media (max-width: 640px) {
+      body { padding: 10px; }
+      main { padding: 20px 16px; border-radius: 18px; }
+      .back { font-size: .82rem; }
+      .tag { font-size: .7rem; margin: 14px 0 4px; }
+      h1 { font-size: 1.6rem; }
+      h2 { font-size: 1.05rem; margin: 28px 0 10px; }
+      .lead { font-size: .9rem; }
+      .note { font-size: .76rem; }
+      /* How it works: vertical flow with down arrows */
+      .flow { flex-direction: column; align-items: stretch; gap: 0; counter-reset: step; }
+      .step { counter-increment: step; display: flex; align-items: center; gap: 10px; font-size: .88rem; padding: 10px 12px; }
+      .step::before { content: counter(step); flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--pink); color: #fff; font-size: .78rem; font-weight: 700; display: grid; place-items: center; }
+      .arrow { display: block; text-align: center; line-height: 1.5; font-size: 0; }
+      .arrow::before { content: "\2193"; font-size: 1.05rem; }
+      /* Decision tree: swap the wide SVG for the stacked version */
+      .tree-wrap { display: none; }
+      .tree-mobile { display: block; }
+      .chat { padding: 12px; gap: 8px; border-radius: 14px; }
+      .msg { max-width: 88%; font-size: .85rem; padding: 8px 12px; }
+      .alert { font-size: .75rem; }
+      .grid { gap: 10px; }
+      .box { font-size: .85rem; padding: 12px 14px; }
+      ul { padding-left: 18px; font-size: .9rem; }
+    }
   </style>
 </head>
 <body>
@@ -125,6 +173,42 @@
       <rect x="300" y="488" width="18" height="12" rx="2" fill="#fff" stroke="#2d3142" stroke-dasharray="4,3"/><text x="326" y="498" fill="#4f5d75" font-size="12">The owner steps in</text>
       <rect x="490" y="488" width="18" height="12" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520"/><text x="516" y="498" fill="#4f5d75" font-size="12">A booked chair</text>
       </svg>
+    </div>
+    <div class="tree-mobile" role="group" aria-labelledby="tree-title-m">
+      <span id="tree-title-m" hidden>What happens when a customer reaches out</span>
+      <div class="pstep"><small>CUSTOMER</small><b>Texts or calls you</b><span>Any time, day or night</span></div>
+      <div class="down" aria-hidden="true">&darr;</div>
+      <p class="split-label">Then, they&hellip;</p>
+      <div class="down" aria-hidden="true">&darr;</div>
+
+      <div class="path">
+        <p class="path-head"><small>THEY&hellip;</small><b>Have a question</b></p>
+        <div class="pstep"><small>BOT</small><b>Answers right away</b><span>From your menu and hours</span></div>
+      </div>
+
+      <div class="path">
+        <p class="path-head"><small>THEY&hellip;</small><b>Want an appointment</b></p>
+        <div class="pstep"><small>BOT</small><b>Checks your schedule</b><span>Your hours and staff</span></div>
+        <div class="down" aria-hidden="true">&darr;</div>
+        <p class="split-label">Either</p>
+        <div class="split">
+          <div class="pstep done"><small>DONE</small><b>Time is open: booked</b><span>You both get a text</span></div>
+          <div class="pstep"><small>BOT</small><b>Time is taken</b><span>Offers other times</span></div>
+        </div>
+      </div>
+
+      <div class="path">
+        <p class="path-head"><small>THEY&hellip;</small><b>Have a special request</b></p>
+        <div class="pstep"><small>BOT</small><b>Sends the chat to you</b><span>It never guesses</span></div>
+        <div class="down" aria-hidden="true">&darr;</div>
+        <div class="pstep owner"><small>YOU</small><b>You reply yourself</b><span>Bot says you will text back</span></div>
+      </div>
+
+      <div class="legend" aria-hidden="true">
+        <span><i></i>The bot handles it</span>
+        <span><i class="o"></i>The owner steps in</span>
+        <span><i class="d"></i>A booked chair</span>
+      </div>
     </div>
     <p class="note">When the salon's booking app has an API, the bot books the open time itself. When it doesn't, the bot sends a booking request and the salon confirms.</p>
 
