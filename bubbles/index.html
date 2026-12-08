@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bubbles | Han Han Nguyen</title>
+  <meta name="description" content="A desk aquarium that tells the time: an OLED goldfish on an ESP32 that reads the real room temperature, chimes on the hour, and lives in a 3D-printed tank." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root { --pink:#ffb7c5; --pink-dark:#e08da0; --cream:#fff9fa; --ink:#1f2a1b; --muted:#5b6157; --line:#f3d6dd; --sea:#2f7fae; --sea-soft:#eaf4fa; }
+    * { box-sizing: border-box; }
+    body {
+      margin:0; padding:24px; font-family:"Poppins", system-ui, sans-serif; color:var(--ink); line-height:1.6;
+      background: radial-gradient(circle at 70% 15%, #fff0f5 0%, #fff5f8 60%, #ffffff 100%); min-height:100vh;
+    }
+    main { max-width:900px; margin:0 auto; background:var(--cream); border-radius:24px; padding:40px 32px; box-shadow:0 10px 30px rgba(0,0,0,.05); }
+    a { color:var(--pink-dark); }
+    .back { font-size:.9rem; text-decoration:none; }
+    .tag { font-size:.8rem; font-weight:600; color:var(--pink-dark); letter-spacing:.02em; margin:20px 0 4px; }
+    h1 { margin:0 0 8px; font-size:2rem; }
+    h2 { margin:40px 0 12px; font-size:1.2rem; }
+    .lead { color:var(--muted); margin:0; }
+    .note { font-size:.82rem; color:var(--muted); margin-top:10px; }
+
+    .screen-wrap { margin:26px 0 4px; text-align:center; }
+    .screen { width:100%; max-width:560px; border-radius:16px; display:block; margin:0 auto;
+              box-shadow:0 10px 28px rgba(20,60,90,.22); image-rendering:pixelated; }
+
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; }
+    .box { background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px 16px; font-size:.9rem; }
+    .box b { display:block; margin-bottom:4px; }
+
+    table { width:100%; border-collapse:collapse; font-size:.88rem; background:#fff;
+            border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+    th, td { text-align:left; padding:9px 12px; border-bottom:1px solid var(--line); }
+    th { background:#fff4f7; font-weight:600; }
+    tr:last-child td { border-bottom:none; }
+    td code, p code { background:#fff4f7; border-radius:5px; padding:1px 5px; font-size:.85em; }
+
+    .tank { background:var(--cream); border:1px solid var(--line); border-radius:18px; padding:8px; overflow-x:auto; }
+    .tank img { display:block; width:100%; min-width:720px; height:auto; }
+    .dl { display:flex; flex-wrap:wrap; gap:10px; margin-top:14px; }
+    .btn { display:inline-block; text-decoration:none; font-size:.86rem; font-weight:600; padding:9px 16px; border-radius:999px; }
+    .btn.sea { background:var(--sea); color:#fff; }
+    .btn.ghost { background:#fff; color:var(--sea); border:1px solid var(--sea); }
+    ul { padding-left:20px; margin:0; } li { margin:4px 0; }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="back" href="../">&larr; Back to portfolio</a>
+    <div class="tag">Hardware · ESP32 · C++ · 3D Printing</div>
+    <h1>Bubbles</h1>
+    <p class="lead">A desk aquarium that tells the time. A pixel goldfish swims on a 1.3&quot; OLED, knows the real time off the internet, reads the real room temperature, and beeps on the hour — all from an ESP32 living inside a 3D-printed tank.</p>
+
+    <div class="screen-wrap">
+      <img class="screen" src="./bubbles.gif" alt="Animated OLED screen: a pixel goldfish swimming past coral and seaweed, with the time and temperature along the top" />
+      <p class="note">The actual screen, frame for frame.</p>
+    </div>
+
+    <h2>What it does</h2>
+    <div class="grid">
+      <div class="box"><b>Keeps real time</b>On boot it joins WiFi, asks an NTP server for the exact time, then counts on its own. The network can drop overnight and the clock stays right.</div>
+      <div class="box"><b>Reads the room</b>A DS18B20 pokes out the back of the tank and measures real air temperature in °F, shown beside the clock.</div>
+      <div class="box"><b>The fish reacts</b>Below 68&nbsp;°F Bubbles slows down and shivers. Above 84&nbsp;°F he speeds up. In between he just swims.</div>
+      <div class="box"><b>Chimes on the hour</b>Two short beeps from a buzzer at the top of every hour.</div>
+    </div>
+
+    <h2>How I built it</h2>
+    <p>The ESP32 has one <code>3V3</code> pin and it was already taken by the screen — and I had no breadboard, only female-to-female jumpers, so I couldn't split the rail. The fix was software: the DS18B20 takes its power and ground from two spare GPIO pins, one held <code>HIGH</code> and one held <code>LOW</code>. It draws about 1.5&nbsp;mA, well inside what a pin can give.</p>
+    <p>The buzzer draws far more than that, so it gets the real <code>5V</code> and <code>GND</code> rails instead. Its on-board transistor means the ESP32's signal pin never sees 5&nbsp;V.</p>
+    <p>The temperature read had to go asynchronous. A DS18B20 conversion takes about 94&nbsp;ms at 9-bit resolution, and blocking on it stuttered the animation badly — so the sketch kicks off a conversion, carries on drawing, and collects the reading a few frames later.</p>
+
+    <h2>Wiring</h2>
+    <table>
+      <tr><th>From</th><th>To</th><th>Note</th></tr>
+      <tr><td>OLED <code>GND</code> / <code>VCC</code></td><td><code>GND</code> / <code>3V3</code></td><td></td></tr>
+      <tr><td>OLED <code>CLK</code> / <code>MOSI</code></td><td><code>IO18</code> / <code>IO23</code></td><td>hardware SPI</td></tr>
+      <tr><td>OLED <code>RES</code> / <code>DC</code> / <code>CS</code></td><td><code>IO22</code> / <code>IO21</code> / <code>IO5</code></td><td></td></tr>
+      <tr><td>DS18B20 <code>VCC</code></td><td><code>IO27</code></td><td>GPIO held HIGH as a 3.3&nbsp;V rail</td></tr>
+      <tr><td>DS18B20 <code>S</code></td><td><code>IO14</code></td><td>1-Wire; 4.7&nbsp;kΩ pull-up is on the module</td></tr>
+      <tr><td>DS18B20 <code>GND</code></td><td><code>IO25</code></td><td>GPIO held LOW as a ground</td></tr>
+      <tr><td>Buzzer <code>VCC</code> / <code>GND</code></td><td><code>5V</code> / <code>GND</code></td><td>too thirsty for a GPIO</td></tr>
+      <tr><td>Buzzer <code>S</code></td><td><code>IO33</code></td><td></td></tr>
+    </table>
+
+    <h2>The tank</h2>
+    <div class="tank">
+      <img src="./tank-strip.png" alt="Four views of the 3D-printed tank in sea blue: assembled, the front shell with its screen window and corner pins, the back shell with USB slot and sensor port, and a view from above" />
+    </div>
+    <p class="note">Two halves, joined by four corner pins — no screws. Open top, like a real tank, so the wiring drops in from above. Print at 0.2&nbsp;mm layers, 15&nbsp;% infill, supports on for the feet and the top rim.</p>
+    <div class="dl">
+      <a class="btn sea" href="./files/tank_front.stl" download>Front shell .stl</a>
+      <a class="btn sea" href="./files/tank_back.stl" download>Back shell .stl</a>
+      <a class="btn ghost" href="./files/generate_case.py" download>Parametric script .py</a>
+      <a class="btn ghost" href="./files/bubbles_clock.ino" download>Firmware .ino</a>
+    </div>
+
+    <h2>Measurements</h2>
+    <p class="note" style="margin-top:0">Everything you need to reprint this, or to remember what I did.</p>
+    <table>
+      <tr><th>Tank</th><th></th></tr>
+      <tr><td>Overall, including feet</td><td>72 × 58 × 89&nbsp;mm</td></tr>
+      <tr><td>Body / feet / top rim</td><td>82&nbsp;mm tall / 7&nbsp;mm / 5&nbsp;mm</td></tr>
+      <tr><td>Wall thickness</td><td>2.4&nbsp;mm (3.0&nbsp;mm at the front, for the screen pocket)</td></tr>
+      <tr><td>Internal cavity</td><td>67.2 × 53.2 × 79.4&nbsp;mm ≈ 284&nbsp;cm³</td></tr>
+      <tr><td>Split</td><td>down the middle; 4 corner pins ø3.0&nbsp;mm × 4&nbsp;mm into ø3.5&nbsp;mm sockets</td></tr>
+      <tr><th>Openings</th><th></th></tr>
+      <tr><td>Screen window</td><td>31 × 18.5&nbsp;mm</td></tr>
+      <tr><td>Screen pocket behind it</td><td>40.5 × 38.5&nbsp;mm, 2.2&nbsp;mm deep</td></tr>
+      <tr><td>Micro-USB slot (back, bottom)</td><td>14 × 8&nbsp;mm</td></tr>
+      <tr><td>Sensor port (back, upper)</td><td>12 × 10&nbsp;mm</td></tr>
+      <tr><th>Parts</th><th></th></tr>
+      <tr><td>OLED module</td><td>1.3&quot; SH1106, 7-pin SPI. PCB about 35.5 × 33.5&nbsp;mm; versions with corner mounting ears run to about 38 × 36&nbsp;mm. The 40.5 × 38.5&nbsp;mm pocket takes either.</td></tr>
+      <tr><td>Visible display area</td><td>about 29.4 × 14.7&nbsp;mm active, inside roughly 33 × 20&nbsp;mm of glass</td></tr>
+      <tr><td>ESP32 dev module</td><td>about 55 × 28 × 13&nbsp;mm with the pin headers</td></tr>
+      <tr><td>Jumper wires</td><td>15 × female-to-female, 20&nbsp;cm, <b>left uncut</b></td></tr>
+    </table>
+
+    <h2>Room for the wires</h2>
+    <p>This is the part that's easy to get wrong. 20&nbsp;cm jumpers are long, and if you don't cut them down they have to coil up somewhere. My first tank was 58 × 42 × 66&nbsp;mm and the bundle simply would not go in.</p>
+    <table>
+      <tr><th>Space</th><th>Volume</th></tr>
+      <tr><td>Back compartment, behind the split</td><td>≈ 142&nbsp;cm³</td></tr>
+      <tr><td>Taken by the ESP32 board</td><td>≈ 20&nbsp;cm³</td></tr>
+      <tr><td>Taken by the buzzer module</td><td>≈ 12&nbsp;cm³</td></tr>
+      <tr><td>15 uncut 20&nbsp;cm jumpers, loosely coiled</td><td>≈ 21&nbsp;cm³</td></tr>
+      <tr><td><b>Left over</b></td><td><b>≈ 89&nbsp;cm³</b></td></tr>
+    </table>
+    <p class="note">Rule of thumb: if you keep 20&nbsp;cm jumpers at full length, leave at least <b>120&nbsp;cm³</b> of free interior for the boards and the coil together, and at least <b>25&nbsp;mm of clear depth</b> behind the screen for the wires to fold into. This tank gives roughly double that, which is why everything drops in without a fight.</p>
+    <p class="note">The screen's header points up, so the window sits low in the front panel — that leaves about 22&nbsp;mm of clear space above the board for the connectors and the bend in the wires.</p>
+
+    <h2>Firmware</h2>
+    <p>Arduino IDE, board <b>ESP32 Dev Module</b>. Libraries: <code>Adafruit_GFX</code>, <code>Adafruit_SH110X</code>, <code>OneWire</code>, <code>DallasTemperature</code>.</p>
+    <p>WiFi goes in two lines at the top of the sketch. You can list more than one network — it tries each in turn, so a home router and a phone hotspot can both be in there. ESP32 only sees 2.4&nbsp;GHz networks, so on an iPhone hotspot you need <i>Maximize Compatibility</i> switched on.</p>
+  </main>
+</body>
+</html>
