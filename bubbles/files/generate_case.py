@@ -106,12 +106,22 @@ BX, BZ = W/2 - WALL - 5.0, None
 boss_pos = [( BX, Z0 + FLOOR + 6.0), (-BX, Z0 + FLOOR + 6.0),
             ( BX, Z1 - RIM_H - 6.0), (-BX, Z1 - RIM_H - 6.0)]
 
+# v4: roomier pin/hole fit (printed holes shrink and printed pins swell, so 0.25 mm per side was too tight)
+PIN_R, PIN_LEN = 1.4, 4.0      # pin dia 2.8 mm, with a tapered tip so it finds the hole
+HOLE_R, HOLE_DEPTH = 2.0, 5.6  # hole dia 4.0 mm, deeper than the pin is long
+def pin_shape(r, L, x, z):
+    prof = np.array([[0, 0], [r, 0], [r, L - 1.0], [r - 0.7, L], [0, L]])
+    m = trimesh.creation.revolve(prof, sections=48)         # axis along Z
+    m.apply_transform(trimesh.transformations.rotation_matrix(-np.pi/2, [1, 0, 0]))  # Z -> +Y
+    m.apply_translation([x, SPLIT - 0.001, z])
+    return m
+
 front_bosses, back_bosses, pins, pinholes = [], [], [], []
 for x, z in boss_pos:
     front_bosses.append(cyl(3.6, yf + FRONTWALL - 0.5, SPLIT, x, z))
-    pins.append(cyl(1.5, SPLIT - 0.001, SPLIT + 4.0, x, z))
+    pins.append(pin_shape(PIN_R, PIN_LEN, x, z))
     back_bosses.append(cyl(3.6, SPLIT, yb - WALL + 0.5, x, z))
-    pinholes.append(cyl(1.75, SPLIT - 0.1, SPLIT + 4.6, x, z))
+    pinholes.append(cyl(HOLE_R, SPLIT - 0.1, SPLIT + HOLE_DEPTH, x, z))
 
 # ---- split into the two halves ----
 BIG = 300
@@ -161,3 +171,7 @@ mod = U(
 )
 clash = I(front, mod)
 print("OLED module / front shell overlap (mm3):", round(clash.volume, 3) if len(clash.faces) else 0.0)
+
+# ---- assembly check: both halves pushed together must not overlap, pins must clear the holes ----
+asm = I(front, back)
+print("front/back overlap when assembled (mm3):", round(asm.volume, 3) if len(asm.faces) else 0.0)
