@@ -9,7 +9,7 @@ ENG = 'manifold'
 # ---- dimensions (mm) ----
 W, D, H   = 72.0, 58.0, 82.0   # body, excluding feet (roomy: ~15 jumper wires)
 WALL      = 2.4
-FRONTWALL = 3.0                # thicker: holds the screen pocket
+FRONTWALL = 4.0                # thicker: holds the screen pocket
 FLOOR     = 2.6
 R         = 6.0                # corner radius
 FEET_H    = 7.0
@@ -17,8 +17,17 @@ FEET_R    = 4.5
 RIM_H     = 5.0
 RIM_OUT   = 2.0
 WIN_W, WIN_HT = 31.0, 18.5     # OLED window
-PCB_W, PCB_HT = 40.5, 38.5     # generous: fits boards with corner mounting ears
-PCB_DEPTH = 2.2
+# 1.3in SPI OLED module, measured with a ruler + 2.54 mm header pitch (+/-0.5 mm)
+PCB_W0, PCB_H0 = 35.4, 33.5    # module PCB
+GLASS_W, GLASS_H = 34.2, 22.5  # glass slab on the front of the PCB
+TAIL     = 0.0                 # protective film tail was peeled off, so the pocket is symmetric
+CLR      = 1.5                 # clearance per side
+PCB_X0   = -(PCB_W0/2 + CLR)           # pocket left edge
+PCB_X1   =  (PCB_W0/2 + TAIL + CLR)    # pocket right edge, makes room for the tail
+PCB_HT   = 38.5                # pocket height (PCB is 33.5, so ~2.5 spare top and bottom)
+PCB_CZ_OFF = -0.7              # PCB centre sits 0.7 mm below the active-area centre
+PCB_DEPTH = 3.2                # glass (~1.5) + PCB (1.6)
+CONN_W, CONN_X, CONN_LEN = 20.5, 1.0, 17.0   # channel for the 7-pin Dupont housing above the PCB
 USB_W, USB_HT = 14.0, 8.0
 SPLIT     = 0.0                # y plane that separates the halves
 
@@ -70,14 +79,17 @@ shell = S(solid, cavity)
 # ---- front window + screen pocket ----
 yf = -D/2
 win = brick(-WIN_W/2, WIN_W/2, yf - 3, yf + FRONTWALL + 1, WIN_CZ - WIN_HT/2, WIN_CZ + WIN_HT/2)
-pocket = brick(-PCB_W/2, PCB_W/2, yf + FRONTWALL - PCB_DEPTH, yf + FRONTWALL + 0.001,
-               WIN_CZ - PCB_HT/2, WIN_CZ + PCB_HT/2)
-shell = S(shell, win, pocket)
+pcz = WIN_CZ + PCB_CZ_OFF
+pocket = brick(PCB_X0, PCB_X1, yf + FRONTWALL - PCB_DEPTH, yf + FRONTWALL + 0.001,
+               pcz - PCB_HT/2, pcz + PCB_HT/2)
+conn = brick(CONN_X - CONN_W/2, CONN_X + CONN_W/2, yf + 1.2, yf + FRONTWALL + 1,
+             pcz + PCB_HT/2 - 1, pcz + PCB_HT/2 + CONN_LEN)
+shell = S(shell, win, pocket, conn)
 
 # thicken the front wall inward so the pocket has material to bite into
-pad = brick(-PCB_W/2 - 3, PCB_W/2 + 3, yf + WALL, yf + FRONTWALL,
-            WIN_CZ - PCB_HT/2 - 3, WIN_CZ + PCB_HT/2 + 3)
-shell = U(shell, S(pad, win, pocket))
+pad = brick(PCB_X0 - 3, PCB_X1 + 3, yf + WALL, yf + FRONTWALL,
+            pcz - PCB_HT/2 - 3, pcz + PCB_HT/2 + 3)
+shell = U(shell, S(pad, win, pocket, conn))
 
 # ---- USB slot in the back wall ----
 yb = D/2
@@ -138,3 +150,14 @@ seated.apply_transform(trimesh.transformations.rotation_matrix(np.pi, [1, 0, 0])
 seated.apply_translation([0, 0, Z1 + LID_T])                                    # plate rests on the rim
 clash = I(U(front, back), seated)
 print("lid/tank overlap volume (mm3):", round(clash.volume, 3) if len(clash.faces) else 0.0)
+
+# ---- fit check: the real OLED module (with tail and plugged Dupont housing) must not touch the shell ----
+y_back = yf + FRONTWALL                       # pocket mouth
+mod = U(
+    brick(-PCB_W0/2, PCB_W0/2, y_back - 1.6, y_back, pcz - PCB_H0/2, pcz + PCB_H0/2),                 # PCB
+    brick(-GLASS_W/2, GLASS_W/2, y_back - PCB_DEPTH, y_back - 1.6, pcz - 0.4 - GLASS_H/2, pcz - 0.4 + GLASS_H/2),  # glass
+    brick(PCB_W0/2 - 1, PCB_W0/2 + TAIL, y_back - PCB_DEPTH, y_back - 1.6, pcz + 3.5, pcz + 10.0),    # flex tail
+    brick(CONN_X - 8.9, CONN_X + 8.9, y_back - 2.54, y_back, pcz + PCB_H0/2 - 1.5, pcz + PCB_H0/2 + 14.0)  # Dupont housing
+)
+clash = I(front, mod)
+print("OLED module / front shell overlap (mm3):", round(clash.volume, 3) if len(clash.faces) else 0.0)
