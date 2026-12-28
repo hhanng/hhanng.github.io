@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0" />
+  <meta name="theme-color" content="#0B0F19" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="AI Brand 30D" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <title>30-Day AI Brand & Services Tracker</title>
+  <style>
+    :root {
+      --bg: #0B0F19;
+      --surface: #121826;
+      --surface-2: #1A2234;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #F3F4F6;
+      --muted: #9CA3AF;
+      --emerald: #10B981;
+      --emerald-soft: rgba(16, 185, 129, 0.14);
+      --amber: #F59E0B;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --blue: #38BDF8;
+      --blue-soft: rgba(56, 189, 248, 0.14);
+      --rose: #FB7185;
+      --radius: 16px;
+      --nav-h: 68px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+      overscroll-behavior-y: none;
+    }
+
+    /* Sticky App Header */
+    .app-header {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(11, 15, 25, 0.88);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border);
+      padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .header-left h1 {
+      margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.02em;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .header-left p {
+      margin: 2px 0 0; font-size: 12px; color: var(--muted);
+    }
+    .progress-pill {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--surface); border: 1px solid var(--border);
+      padding: 6px 10px 6px 6px; border-radius: 999px;
+      flex-shrink: 0;
+    }
+    .progress-ring { width: 32px; height: 32px; transform: rotate(-90deg); }
+    .progress-ring circle { fill: none; stroke-width: 3.5; }
+    .ring-bg { stroke: rgba(255,255,255,0.1); }
+    .ring-fg { stroke: var(--emerald); stroke-linecap: round; transition: stroke-dashoffset 0.35s ease; }
+    .progress-meta { font-size: 11px; line-height: 1.2; }
+    .progress-meta strong { display: block; font-size: 13px; color: #fff; }
+    .progress-meta span { color: var(--muted); }
+
+    /* Main Container */
+    main {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 16px 14px calc(var(--nav-h) + 28px + env(safe-area-inset-bottom));
+    }
+
+    .tab-panel { display: none; animation: fadeIn 0.18s ease; }
+    .tab-panel.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+    /* Cards & Typography */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .card-hero {
+      background: linear-gradient(135deg, rgba(16,185,129,0.16), rgba(56,189,248,0.08) 60%, var(--surface));
+      border-color: rgba(16, 185, 129, 0.3);
+    }
+    .section-title {
+      font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--emerald); margin: 0 0 10px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    h2 { margin: 0 0 8px; font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+    h3 { margin: 0 0 6px; font-size: 15px; font-weight: 600; }
+    p.sub { margin: 0 0 12px; font-size: 13px; color: var(--muted); }
+
+    /* Badges */
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 999px;
+      white-space: nowrap;
+    }
+    .badge-ai { background: var(--blue-soft); color: var(--blue); }
+    .badge-you { background: var(--amber-soft); color: var(--amber); }
+    .badge-both { background: var(--emerald-soft); color: var(--emerald); }
+
+    /* Interactive Checklist Items */
+    .check-list { display: flex; flex-direction: column; gap: 8px; }
+    .check-item {
+      display: flex; align-items: flex-start; gap: 12px;
+      padding: 12px; border-radius: 12px;
+      background: var(--surface-2); border: 1px solid transparent;
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .check-item:active { transform: scale(0.99); }
+    .check-item.done {
+      opacity: 0.62;
+      border-color: rgba(16,185,129,0.22);
+    }
+    .check-item.done .check-title { text-decoration: line-through; color: var(--muted); }
+    .check-box {
+      width: 22px; height: 22px; border-radius: 7px; flex-shrink: 0; margin-top: 1px;
+      border: 2px solid rgba(255,255,255,0.25);
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.15s ease; font-size: 13px; font-weight: 800; color: #0B0F19;
+    }
+    .check-item.done .check-box {
+      background: var(--emerald); border-color: var(--emerald);
+    }
+    .check-body { flex: 1; min-width: 0; }
+    .check-title { font-size: 14px; font-weight: 600; color: var(--text); }
+    .check-desc { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .check-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+
+    /* Split Ownership Grid */
+    .split-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    @media (min-width: 560px) { .split-grid { grid-template-columns: 1fr 1fr; } }
+    .split-box {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 13px;
+    }
+    .split-box ul { margin: 8px 0 0; padding-left: 18px; font-size: 13px; color: #D1D5DB; }
+    .split-box li { margin-bottom: 5px; }
+
+    /* Profile Form */
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    .field input, .field textarea {
+      width: 100%; background: var(--surface-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 12px; font-size: 14px; font-family: inherit;
+    }
+    .field input:focus, .field textarea:focus {
+      outline: none; border-color: var(--emerald);
+    }
+
+    /* 17-Video Sprint Cards */
+    .video-row {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px; margin-bottom: 10px;
+    }
+    .video-row.outlier { border-color: rgba(245, 158, 11, 0.55); background: rgba(245, 158, 11, 0.06); }
+    .video-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px;
+    }
+    .video-day { font-size: 13px; font-weight: 700; color: #fff; }
+    .video-toggles { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+    .pill-toggle {
+      font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+      cursor: pointer; user-select: none;
+    }
+    .pill-toggle.on { background: var(--emerald-soft); border-color: var(--emerald); color: var(--emerald); }
+    .pill-toggle.fire.on { background: var(--amber-soft); border-color: var(--amber); color: var(--amber); }
+    .video-inputs { display: grid; grid-template-columns: 1fr 92px; gap: 8px; }
+    .video-inputs input {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+      padding: 7px 10px; color: var(--text); font-size: 13px;
+    }
+
+    /* Collapsible Playbook Sections */
+    details.phase-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); margin-bottom: 12px; overflow: hidden;
+    }
+    details.phase-card summary {
+      list-style: none; padding: 15px 16px; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      font-weight: 700; font-size: 15px;
+    }
+    details.phase-card summary::-webkit-details-marker { display: none; }
+    details.phase-card summary::after {
+      content: "+"; font-size: 20px; color: var(--muted); font-weight: 400;
+    }
+    details.phase-card[open] summary::after { content: "−"; color: var(--emerald); }
+    .phase-content { padding: 0 16px 16px; border-top: 1px solid var(--border); padding-top: 14px; }
+
+    /* Embedded Stills */
+    .still-inline {
+      width: 100%; border-radius: 12px; border: 1px solid var(--border);
+      margin: 10px 0 4px; display: block; cursor: zoom-in;
+    }
+    .still-cap {
+      font-size: 11px; color: var(--muted); margin-bottom: 12px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .still-cap a { color: var(--blue); text-decoration: none; font-weight: 600; }
+
+    /* Prompt Copy Box */
+    .prompt-box {
+      background: #090D16; border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px; margin: 10px 0; position: relative;
+    }
+    .prompt-head {
+      display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;
+    }
+    .prompt-label { font-size: 12px; font-weight: 700; color: var(--amber); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      background: var(--emerald); color: #052E16; font-weight: 700; font-size: 13px;
+      border: none; border-radius: 10px; padding: 9px 14px; cursor: pointer;
+    }
+    .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 8px; }
+    .btn-ghost { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .prompt-text {
+      margin: 0; white-space: pre-wrap; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px; color: #D1D5DB; line-height: 1.5;
+    }
+
+    /* Hooks & Demos List */
+    .mini-item {
+      padding: 10px 12px; background: var(--surface-2); border-radius: 10px;
+      margin-bottom: 8px; font-size: 13px;
+    }
+    .mini-item strong { color: #fff; display: block; margin-bottom: 2px; }
+    .mini-item span { color: var(--muted); font-size: 12px; }
+
+    /* Stills Gallery Grid */
+    .stills-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    @media (min-width: 580px) { .stills-grid { grid-template-columns: repeat(3, 1fr); } }
+    .still-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; overflow: hidden; cursor: pointer;
+    }
+    .still-card img { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; }
+    .still-card-info { padding: 8px 10px; }
+    .still-card-title { font-size: 12px; font-weight: 600; color: var(--text); line-height: 1.3; }
+    .still-card-ts { font-size: 11px; color: var(--emerald); margin-top: 3px; }
+
+    /* Lightbox */
+    .lightbox {
+      position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,0.92);
+      display: none; flex-direction: column; align-items: center; justify-content: center;
+      padding: 20px;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img { max-width: 100%; max-height: 75vh; border-radius: 12px; border: 1px solid rgba(255,255,255,0.15); }
+    .lightbox-bar {
+      margin-top: 14px; display: flex; align-items: center; justify-content: space-between;
+      width: 100%; max-width: 680px; gap: 10px; flex-wrap: wrap;
+    }
+    .lightbox-title { font-size: 14px; font-weight: 600; color: #fff; }
+
+    /* Transcript Search */
+    .transcript-list { max-height: 460px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+    .t-block {
+      background: var(--surface-2); border-radius: 10px; padding: 10px 12px; font-size: 13px; color: #D1D5DB;
+    }
+    .t-block a {
+      color: var(--emerald); font-weight: 700; text-decoration: none; font-size: 12px; margin-right: 6px;
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
+      background: rgba(11, 15, 25, 0.94);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-top: 1px solid var(--border);
+      padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px;
+    }
+    .nav-btn {
+      background: none; border: none; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      font-size: 11px; font-weight: 600; padding: 4px 2px; cursor: pointer;
+    }
+    .nav-btn .ico { font-size: 19px; line-height: 1; }
+    .nav-btn.active { color: var(--emerald); }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: calc(var(--nav-h) + 18px + env(safe-area-inset-bottom));
+      left: 50%; transform: translateX(-50%) translateY(16px);
+      background: #10B981; color: #052E16; font-weight: 700; font-size: 13px;
+      padding: 9px 16px; border-radius: 999px; opacity: 0; pointer-events: none;
+      transition: all 0.25s ease; z-index: 120; white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="app-header">
+    <div class="header-left">
+      <h1>🚀 AI Brand 30D</h1>
+      <p>Vietnamese Local Biz × AI Services</p>
+    </div>
+    <div class="progress-pill">
+      <svg class="progress-ring" viewBox="0 0 36 36">
+        <circle class="ring-bg" cx="18" cy="18" r="15"></circle>
+        <circle class="ring-fg" id="ringFg" cx="18" cy="18" r="15" stroke-dasharray="94.25" stroke-dashoffset="94.25"></circle>
+      </svg>
+      <div class="progress-meta">
+        <strong id="pctText">0%</strong>
+        <span id="countText">0/0 done</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- TAB 1: TODAY -->
+    <section id="tab-today" class="tab-panel active">
+      <div class="card card-hero">
+        <div class="section-title">
+          <span>⚡ Start Literally Today (Next 60 Min)</span>
+          <span class="badge badge-both">Day 1</span>
+        </div>
+        <p class="sub">Based on Sabrina Ramonov's 30-Day AI Personal Brand system. Focus on output, not views — your first 30 days is building the muscle.</p>
+        <div class="check-list" id="quickStartList"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title"><span>🤝 Division of Labor</span></div>
+        <div class="split-grid">
+          <div class="split-box">
+            <span class="badge badge-ai">🤖 AI Builds For You</span>
+            <ul>
+              <li>1-line positioning, TikTok bio & CTA</li>
+              <li>17+ viral-opener teleprompter scripts</li>
+              <li>Working AI demos (bilingual salon/pho bots, review SEO, photo-to-ad)</li>
+              <li>3-tier AI service pricing & DM scripts</li>
+              <li>10x outlier tracking & next-day remixes</li>
+            </ul>
+          </div>
+          <div class="split-box">
+            <span class="badge badge-you">👤 You Do On Your Phone</span>
+            <ul>
+              <li>Answer the 7-question interview below</li>
+              <li>Film 1-take videos with TikTok Teleprompter</li>
+              <li>Post 1x/day (or 3x/day sprint)</li>
+              <li>Reply to comments in the first 2 hours</li>
+              <li>DM interested local business owners</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">
+          <span>🎤 Your Onboarding Profile</span>
+          <button class="btn btn-sm btn-ghost" onclick="copyProfileSnapshot()">Copy for Chat</button>
+        </div>
+        <p class="sub">Fill this out right on your phone or during our interview — everything saves automatically on your device.</p>
+        <div class="field">
+          <label>1. Primary Vietnamese Business Verticals</label>
+          <input id="prof_vertical" placeholder="e.g., Nail salons, pho/boba shops, spas, dental clinics..." />
+        </div>
+        <div class="field">
+          <label>2. Language & Audience Vibe</label>
+          <input id="prof_lang" placeholder="e.g., English for broad reach + bilingual EN/VI demos" />
+        </div>
+        <div class="field">
+          <label>3. Camera Style & Comfort</label>
+          <input id="prof_camera" placeholder="e.g., Face on TikTok, casual talking to a friend" />
+        </div>
+        <div class="field">
+          <label>4. Current Marketing Services & Pricing</label>
+          <input id="prof_current" placeholder="e.g., Social media, FB ads, $500-$1,500/mo" />
+        </div>
+        <div class="field">
+          <label>5. First AI Service to Showcase & Sell</label>
+          <input id="prof_ai" placeholder="e.g., Bilingual AI receptionist + missed-call text-back" />
+        </div>
+        <div class="field">
+          <label>6. TikTok Account Status</label>
+          <input id="prof_tiktok" placeholder="e.g., Aged personal account (will hide old videos)" />
+        </div>
+        <div class="field">
+          <label>7. Daily Pace & 30-Day Goal</label>
+          <input id="prof_goal" placeholder="e.g., 1 video/day, land first 2 AI clients ($2k-$3k/mo)" />
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: TRACKER -->
+    <section id="tab-tracker" class="tab-panel">
+      <div class="card">
+        <div class="section-title"><span>📋 Phase 1–2: Setup & Swipe File (Days 1–7)</span></div>
+        <div class="check-list" id="phase12List"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">
+          <span>🎬 Phase 3: 17-Video Daily Sprint (Days 8–25)</span>
+          <span class="badge badge-you" id="videosPostedBadge">0/18 Posted</span>
+        </div>
+        <p class="sub">Post daily — do NOT batch film your first 30 days. Tap 🔥 when a video hits 10x your baseline views.</p>
+        <div id="videoSprintList"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title"><span>💰 Phase 4–5: Demos & First AI Client (Days 26–30)</span></div>
+        <div class="check-list" id="phase45List"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: PLAYBOOK -->
+    <section id="tab-playbook" class="tab-panel">
+      <details class="phase-card" open>
+        <summary>Phase 1 (Days 1–3): Topic & Positioning</summary>
+        <div class="phase-content">
+          <p class="sub">Align 3 circles for max endurance: <strong>What you enjoy</strong> + <strong>What you're good at</strong> + <strong>Where people spend money</strong>. Don't take more than 3 days.</p>
+          <img class="still-inline" src="stills/01_three_circles_topic.jpg" alt="Three Circles" onclick="openLightbox(0)" />
+          <div class="still-cap"><span>3-Circle Topic Venn Diagram</span><a href="https://www.youtube.com/watch?v=nnqnfbGbuoA&t=895s" target="_blank">00:14:55 ↗</a></div>
+
+          <div class="mini-item">
+            <strong>Option A (Broad Local Biz — Fastest Views)</strong>
+            <span>"I teach local business owners how to use AI to get more customers and save 10+ hours a week."</span>
+          </div>
+          <div class="mini-item">
+            <strong>Option B (Viet Biz Identity — Highest Trust/DMs)</strong>
+            <span>"I help Vietnamese small business owners (salons, restaurants, clinics) use AI to automate marketing and double bookings."</span>
+          </div>
+
+          <div class="prompt-box">
+            <div class="prompt-head">
+              <span class="prompt-label">PROMPT #1 — Find 3 Topics & 3 Benchmark Creators</span>
+              <button class="btn btn-sm" onclick="copyText('prompt1')">Copy</button>
+            </div>
+            <pre class="prompt-text" id="prompt1">Here are my skills:
+- Local business marketing (social media, ads, local SEO, promotions)
+- Working directly with Vietnamese small business owners (nail salons, restaurants, spas, local services)
+- Building and applying AI tools/workflows for marketing and customer automation
+
+Here's what I enjoy:
+- Teaching practical marketing and AI shortcuts
+- Helping family-owned and local businesses modernize and win against big chains
+- Creating short-form content and building a personal brand
+
+Here are 3 things people have paid me or thanked me for recently:
+- Running local marketing campaigns that bring in foot traffic and bookings
+- Setting up digital tools, menus, promos, or social media for local businesses
+- Explaining new tech/AI tools in simple, actionable terms
+
+Suggest 3 content angles/topics where people already spend money.
+For each topic, name 3 big creators on TikTok/Instagram who consistently get 500K–1M+ views.</pre>
+          </div>
+        </div>
+      </details>
+
+      <details class="phase-card">
+        <summary>Phase 2 (Days 4–7): Platform & Viral Openers</summary>
+        <div class="phase-content">
+          <p class="sub"><strong>Showing face → TikTok</strong> (most generous for new creators). Use an aged account if you have one; set old posts to Private (never delete). Month 2+ cross-post to <strong>Facebook Pages/Reels</strong> (huge for Vietnamese business owners!).</p>
+          <img class="still-inline" src="stills/05_platform_fork.jpg" alt="Platform Fork" onclick="openLightbox(4)" />
+          <div class="still-cap"><span>Platform Fork: Face vs. Faceless</span><a href="https://www.youtube.com/watch?v=nnqnfbGbuoA&t=1775s" target="_blank">00:29:35 ↗</a></div>
+
+          <img class="still-inline" src="stills/07_hook_anatomy.jpg" alt="Hook Anatomy" onclick="openLightbox(6)" />
+          <div class="still-cap"><span>Copy Opener: Text + Audio + Visual</span><a href="https://www.youtube.com/watch?v=nnqnfbGbuoA&t=2470s" target="_blank">00:41:10 ↗</a></div>
+
+          <h3>10 Proven Viral Hooks Adapted for Your Niche</h3>
+          <div id="hooksList"></div>
+        </div>
+      </details>
+
+      <details class="phase-card">
+        <summary>Phase 3 (Days 8–25): 9-Step TikTok Filming Flow</summary>
+        <div class="phase-content">
+          <p class="sub">No gear needed. Skip CapCut — use the <strong>TikTok native mobile app + Teleprompter effect</strong> in one take.</p>
+          <img class="still-inline" src="stills/11_filming_checklist.jpg" alt="9-Step Filming Checklist" onclick="openLightbox(10)" />
+          <div class="still-cap"><span>Sabrina's 9-Step Native TikTok Workflow</span><a href="https://www.youtube.com/watch?v=nnqnfbGbuoA&t=3870s" target="_blank">01:04:30 ↗</a></div>
+
+          <div class="mini-item"><strong>1. Script (5 min max)</strong><span>Copy viral opener + your local AI body. Swap robotic words.</span></div>
+          <div class="mini-item"><strong>2–4. TikTok App → Teleprompter → Paste</strong><span>Search "Teleprompter" in TikTok Effects and paste script.</span></div>
+          <div class="mini-item"><strong>5–6. Record in ONE take</strong><span>Zero editing needed. Keep energy casual and direct.</span></div>
+          <div class="mini-item"><strong>7–9. On-screen title + Auto-Captions + 3 Broad Hashtags</strong><span>Match the viral title color/position. Use broad tags like #ai #smallbusiness #marketing.</span></div>
+          <div class="mini-item"><strong>2-Hour Comment Rule</strong><span>Reply to all comments for 2 hours with follow-up questions. Stop if views plateau.</span></div>
+        </div>
+      </details>
+
+      <details class="phase-card">
+        <summary>Phase 4 (Days 26–30): Original Voice & 10 Mini AI Demos</summary>
+        <div class="phase-content">
+          <p class="sub"><strong>Do Stuff → Share It → Read Comments → Do More Stuff.</strong> Every 30-min AI demo you build doubles as a viral TikTok AND a client portfolio asset.</p>
+          <img class="still-inline" src="stills/14_original_voice_loop.jpg" alt="Original Voice Loop" onclick="openLightbox(13)" />
+          <div class="still-cap"><span>The Infinite Original Voice Loop</span><a href="https://www.youtube.com/watch?v=nnqnfbGbuoA&t=4875s" target="_blank">01:21:15 ↗</a></div>
+
+          <div class="prompt-box">
+            <div class="prompt-head">
+              <span class="prompt-label">PROMPT #2 — 30-Second Casual Script (70 Words Max)</span>
+              <button class="btn btn-sm" onclick="copyText('prompt2')">Copy</button>
+            </div>
+            <pre class="prompt-text" id="prompt2">Write a 30-second TikTok video script (70 words max).
+Start with a scroll-stopping hook.
+- What I did today: [e.g., Built an AI SMS bot that texts back missed calls for a nail salon in English and Vietnamese]
+- What surprised me: [e.g., It took 12 minutes to build and booked a test appointment automatically]
+Make it super casual, like I'm talking to a friend.
+Also give me a 1-line caption for the post + 3 broad hashtags.</pre>
+          </div>
+
+          <h3>10 Ready-to-Build Mini AI Demos (&lt;30 Min Each)</h3>
+          <div id="demosList"></div>
+        </div>
+      </details>
+
+      <details class="phase-card">
+        <summary>Phase 5: Monetize Attention → Paying AI Clients</summary>
+        <div class="phase-content">
+          <img class="still-inline" src="stills/16_monetize_attention.jpg" alt="Monetize Attention" onclick="openLightbox(15)" />
+          <div class="still-cap"><span>Attention → Money (1:1 Fastest First Dollar)</span><a href="https://www.youtube.com/watch?v=nnqnfbGbuoA&t=5795s" target="_blank">01:36:35 ↗</a></div>
+
+          <div class="mini-item"><strong>Tier 1 (Fastest $$): AI Front Desk ($500–$1,500 setup + $200–$400/mo)</strong><span>Bilingual EN/VI AI chat/SMS receptionist + missed-call text-back + booking reminders.</span></div>
+          <div class="mini-item"><strong>Tier 1B: AI Content & Promo Engine ($750–$1,500/mo)</strong><span>12–16 Reels/TikToks + AI food/nail photo upgrades + bilingual FB/IG posts.</span></div>
+          <div class="mini-item"><strong>Tier 1C: AI Reputation & Reactivation ($500/mo)</strong><span>Automated Google Review requests + SEO AI replies + monthly SMS promo blasts.</span></div>
+
+          <div class="prompt-box">
+            <div class="prompt-head">
+              <span class="prompt-label">WARM COMMENT / DM OUTREACH SCRIPT</span>
+              <button class="btn btn-sm" onclick="copyText('dmScript')">Copy</button>
+            </div>
+            <pre class="prompt-text" id="dmScript">Hey [Name]! Saw your comment on my AI salon/restaurant video — appreciate you! I'm actually taking on 2 local businesses this month to set this exact system up for them. Do you run a shop right now? Happy to send you a free 3-min video showing how it'd work for your business, no pressure.</pre>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- TAB 4: STILLS GALLERY -->
+    <section id="tab-stills" class="tab-panel">
+      <div class="card">
+        <div class="section-title">
+          <span>🖼️ All 17 Whiteboard Stills</span>
+          <span class="badge badge-both">Tap to Zoom</span>
+        </div>
+        <p class="sub">Every framework Sabrina Ramonov drew on her Vibe Canvas, linked to the exact YouTube timestamp.</p>
+        <div class="stills-grid" id="stillsGrid"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: MORE (DIAGNOSIS, TRANSCRIPT, EXPORT) -->
+    <section id="tab-more" class="tab-panel">
+      <div class="card">
+        <div class="section-title"><span>🩺 Day 30 Diagnosis Checklist</span></div>
+        <p class="sub">Not getting traction by Day 30? Fix these 3 things in order:</p>
+        <img class="still-inline" src="stills/15_30day_diagnosis.jpg" alt="30-Day Diagnosis" onclick="openLightbox(14)" />
+        <div class="still-cap"><span>3-Step Troubleshooting</span><a href="https://www.youtube.com/watch?v=nnqnfbGbuoA&t=5250s" target="_blank">01:27:30 ↗</a></div>
+        <div class="mini-item"><strong>1. Not copying the opener exactly</strong><span>Do the side-by-side phone test on the first 10 seconds (text color, framing, pace).</span></div>
+        <div class="mini-item"><strong>2. Sample set wasn't viral enough</strong><span>Only model 1M+ view videos, not 50K–100K view videos.</span></div>
+        <div class="mini-item"><strong>3. Increase volume to 3x/day</strong><span>More daily data points = 3x faster iteration loop.</span></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">
+          <span>📤 Share / Backup Progress</span>
+        </div>
+        <p class="sub">Copy your live progress summary to paste into our chat so I can write your next batch of scripts, or reset if starting fresh.</p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn" onclick="copyProgressSummary()">📋 Copy Progress Snapshot</button>
+          <button class="btn btn-ghost" onclick="shareApp()">🔗 Share App Link</button>
+          <button class="btn btn-ghost" style="color:var(--rose);" onclick="resetAll()">Reset</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">
+          <span>📜 Searchable Full Transcript</span>
+          <span class="badge badge-ai" id="tCount">Loading...</span>
+        </div>
+        <div class="field">
+          <input id="tSearch" placeholder="Search transcript (e.g., hooks, Substack, CapCut, pricing)..." oninput="filterTranscript()" />
+        </div>
+        <div class="transcript-list" id="transcriptList"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Lightbox Modal -->
+  <div class="lightbox" id="lightbox" onclick="if(event.target===this) closeLightbox()">
+    <img id="lbImg" src="" alt="" />
+    <div class="lightbox-bar">
+      <div class="lightbox-title" id="lbTitle"></div>
+      <div style="display:flex; gap:8px;">
+        <a id="lbLink" href="#" target="_blank" class="btn btn-sm">▶ Watch Timestamp</a>
+        <button class="btn btn-sm btn-ghost" onclick="closeLightbox()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Tab Navigation -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="switchTab('today', this)"><span class="ico">⚡</span><span>Today</span></button>
+    <button class="nav-btn" onclick="switchTab('tracker', this)"><span class="ico">✅</span><span>Tracker</span></button>
+    <button class="nav-btn" onclick="switchTab('playbook', this)"><span class="ico">📖</span><span>Playbook</span></button>
+    <button class="nav-btn" onclick="switchTab('stills', this)"><span class="ico">🖼️</span><span>Stills</span></button>
+    <button class="nav-btn" onclick="switchTab('more', this)"><span class="ico">⚙️</span><span>More</span></button>
+  </nav>
+
+  <div class="toast" id="toast">Copied!</div>
+
+  <script>
+    const STORE_KEY = 'ai_brand_30d_v1';
+
+    const QUICK_START = [
+      { id: 'qs1', owner: 'both', title: 'Lock your 1-line positioning statement', desc: 'Choose Option A or B in Playbook Phase 1.' },
+      { id: 'qs2', owner: 'you', title: 'Prep your TikTok account (aged preferred)', desc: 'Set old unrelated posts to Private — never delete.' },
+      { id: 'qs3', owner: 'ai', title: 'Run Creator Research Prompt & pick 3 benchmarks', desc: 'Verify 3 creators getting 500K–1M+ views.' },
+      { id: 'qs4', owner: 'you', title: 'Save 5 viral videos (1M+ views) into Swipe File', desc: 'Study exact text, audio, and visual in first 10s.' },
+      { id: 'qs5', owner: 'you', title: 'Film & post Video #1 in 1 take', desc: 'Use TikTok native Teleprompter effect — no gear.' },
+    ];
+
+    const PHASE_12 = [
+      { id: 'p1', owner: 'both', title: 'Complete 7-question onboarding interview', desc: 'Fill out Your Onboarding Profile on the Today tab.' },
+      { id: 'p2', owner: 'ai', title: 'Update TikTok bio + 1-line positioning + DM CTA', desc: 'e.g., "DM \'AI\' for a free 5-min AI audit for your business"' },
+      { id: 'p3', owner: 'you', title: 'Warm up TikTok account (15 min/day)', desc: 'Watch, like, and comment like a real human.' },
+      { id: 'p4', owner: 'both', title: 'Collect 10 viral videos (1M+ views) + transcribe first 10s', desc: 'Break down Text + Audio + Visual hook.' },
+      { id: 'p5', owner: 'ai', title: 'Generate Teleprompter Scripts #1–#5', desc: '70–120 words, casual spoken tone.' },
+      { id: 'p6', owner: 'ai', title: 'Build Demo Asset #1 to screen-record', desc: 'e.g., Bilingual EN/VI salon/restaurant AI receptionist.' },
+    ];
+
+    const PHASE_45 = [
+      { id: 'p7', owner: 'both', title: 'Build & film 3 "Do Stuff → Share It" AI demos (<30 min each)', desc: 'Doubles as viral content + live client portfolio.' },
+      { id: 'p8', owner: 'ai', title: 'Finalize 3-Tier AI Service Offer Sheet + Pricing', desc: '$500–$1,500/mo done-for-you local business packages.' },
+      { id: 'p9', owner: 'you', title: 'DM 10+ commenters / local Vietnamese business owners', desc: 'Offer a free 3-min Loom/video AI audit.' },
+      { id: 'p10', owner: 'both', title: 'Day 30 Review: Double down on 10x outliers & unlock Facebook/IG cross-posting', desc: 'Facebook Pages/Reels is a goldmine for Vietnamese shop owners.' },
+    ];
+
+    const HOOKS = [
+      ['"How to make ChatGPT sound like a human"', 'Turn robotic Google Review replies or salon promos into warm EN/VI responses.'],
+      ['"5 AI tools that feel illegal to know (for small business)"', 'Demo menu photo enhancer, bilingual translator, missed-call bot, review responder, flyer maker.'],
+      ['"Stop paying $3,000/mo for marketing — do this with AI instead"', '10-minute AI content workflow for a local nail salon or pho shop.'],
+      ['"I built an AI receptionist for a local nail salon in 15 minutes"', 'Screen-record AI booking bot answering gel-X pricing & booking at 11 PM.'],
+      ['"3 simple prompts to double your Google Reviews this month"', 'Copy-paste prompts for SMS follow-ups, QR table tents, and SEO review replies.'],
+      ['"You\'re using ChatGPT wrong if you own a local business"', 'Generic prompt vs. Local Business Context Prompt (city, neighborhood, story).'],
+      ['"How I turned a blurry phone photo of pho into a $500 commercial"', 'Before/after AI food photography + 5-sec AI motion promo video.'],
+      ['"8 free AI tools every small business owner needs in 2026"', 'Rapid-fire listicle for brick-and-mortar shops.'],
+      ['"POV: Your Vietnamese parents own a business and still track bookings on paper"', 'Relatable hook → show a 10-min AI tool saving 2 hours every night.'],
+      ['"The exact AI prompt I use to write 30 days of local promos in 3 minutes"', 'Show output for a local boba shop or spa; CTA: "Comment PROMPT".'],
+    ];
+
+    const DEMOS = [
+      'Phone photo of pho/boba → studio ad + 5-sec AI promo video',
+      'Bilingual (EN/VI) AI FAQ & booking bot for a nail salon',
+      'Automated Google Review responder with local neighborhood SEO',
+      'Redesign a cluttered paper restaurant menu into a clean digital upsell menu',
+      '30-second AI voiceover promo video for a local spa (English & Vietnamese)',
+      'Missed-Call Text-Back AI workflow so busy salons never lose callers',
+      'Claude Google Business Profile audit → 5 instant fixes for a real shop',
+      '1 customer review → 5 FB/IG graphics + 1 short video script in 2 minutes',
+      'Holiday / Lunar New Year / Mother\'s Day SMS & FB promo pack in 5 minutes',
+      '1-page AI booking/promo landing page built in 15 minutes ("vibe coding")',
+    ];
+
+    const STILLS = [
+      { file: '01_three_circles_topic.jpg', title: '01. Three Circles (Enjoy / Good At / Money)', ts: '00:14:55', sec: 895 },
+      { file: '02_topic_ai_prompt.jpg', title: '02. Topic & Creator Discovery Prompt', ts: '00:16:35', sec: 995 },
+      { file: '03_ai_subsegments.jpg', title: '03. AI Sub-segments Breakdown', ts: '00:22:15', sec: 1335 },
+      { file: '04_positioning_line.jpg', title: '04. 1-Line Positioning Formula', ts: '00:26:40', sec: 1600 },
+      { file: '05_platform_fork.jpg', title: '05. Platform Fork (Face vs. Faceless)', ts: '00:29:35', sec: 1775 },
+      { file: '06_substack_loop.jpg', title: '06. Substack Notes ↔ Articles Loop', ts: '00:33:15', sec: 1995 },
+      { file: '07_hook_anatomy.jpg', title: '07. Anatomy of a Viral Opener (Hook)', ts: '00:41:10', sec: 2470 },
+      { file: '08_viral_tiktok_example.jpg', title: '08. Live Viral TikToks (2.5M & 3.6M)', ts: '00:49:10', sec: 2950 },
+      { file: '09_copy_vs_remix.jpg', title: '09. OG vs. Copied Remix Structure', ts: '00:51:15', sec: 3075 },
+      { file: '10_posting_two_fears.jpg', title: '10. Two Beginner Fears (Gear & Seen)', ts: '00:55:45', sec: 3345 },
+      { file: '11_filming_checklist.jpg', title: '11. 9-Step TikTok Filming Checklist', ts: '01:04:30', sec: 3870 },
+      { file: '12_10x_outliers.jpg', title: '12. 10x Outlier Analytics Rule', ts: '01:12:15', sec: 4335 },
+      { file: '13_daily_vs_batching.jpg', title: '13. Daily Posting vs. Weekly Batching', ts: '01:16:15', sec: 4575 },
+      { file: '14_original_voice_loop.jpg', title: '14. Original Voice Loop (Do → Share)', ts: '01:21:15', sec: 4875 },
+      { file: '15_30day_diagnosis.jpg', title: '15. 30-Day Diagnosis Checklist', ts: '01:27:30', sec: 5250 },
+      { file: '16_monetize_attention.jpg', title: '16. Monetize Attention (3-Tier Ladder)', ts: '01:36:35', sec: 5795 },
+      { file: '17_crosspost_system.jpg', title: '17. Cross-Posting (Blotato + Claude)', ts: '01:45:45', sec: 6345 },
+    ];
+
+    let state = loadState();
+    let transcriptData = [];
+
+    function defaultState() {
+      const videos = [];
+      for (let i = 1; i <= 18; i++) {
+        videos.push({ day: i + 7, num: i, script: false, posted: false, comments: false, outlier: false, topic: '', views: '' });
+      }
+      return { checks: {}, profile: {}, videos };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        return { ...defaultState(), ...parsed };
+      } catch { return defaultState(); }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORE_KEY, JSON.stringify(state));
+      updateProgress();
+    }
+
+    function ownerBadge(owner) {
+      if (owner === 'ai') return '<span class="badge badge-ai">🤖 AI</span>';
+      if (owner === 'you') return '<span class="badge badge-you">👤 You</span>';
+      return '<span class="badge badge-both">🤝 Together</span>';
+    }
+
+    function renderChecklist(containerId, items) {
+      const el = document.getElementById(containerId);
+      el.innerHTML = items.map(it => {
+        const done = !!state.checks[it.id];
+        return `
+          <div class="check-item ${done ? 'done' : ''}" onclick="toggleCheck('${it.id}')">
+            <div class="check-box">${done ? '✓' : ''}</div>
+            <div class="check-body">
+              <div class="check-top">
+                <div class="check-title">${it.title}</div>
+                ${ownerBadge(it.owner)}
+              </div>
+              <div class="check-desc">${it.desc}</div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function toggleCheck(id) {
+      state.checks[id] = !state.checks[id];
+      saveState();
+      renderAllChecklists();
+    }
+
+    function renderAllChecklists() {
+      renderChecklist('quickStartList', QUICK_START);
+      renderChecklist('phase12List', PHASE_12);
+      renderChecklist('phase45List', PHASE_45);
+    }
+
+    function renderVideos() {
+      const el = document.getElementById('videoSprintList');
+      el.innerHTML = state.videos.map((v, idx) => `
+        <div class="video-row ${v.outlier ? 'outlier' : ''}">
+          <div class="video-head">
+            <span class="video-day">Day ${v.day} · Video #${v.num}${v.num === 18 ? ' (Outlier Remix)' : ''}</span>
+            <button class="pill-toggle fire ${v.outlier ? 'on' : ''}" onclick="toggleVid(${idx}, 'outlier')">🔥 10x</button>
+          </div>
+          <div class="video-toggles">
+            <button class="pill-toggle ${v.script ? 'on' : ''}" onclick="toggleVid(${idx}, 'script')">🤖 Script</button>
+            <button class="pill-toggle ${v.posted ? 'on' : ''}" onclick="toggleVid(${idx}, 'posted')">👤 Posted</button>
+            <button class="pill-toggle ${v.comments ? 'on' : ''}" onclick="toggleVid(${idx}, 'comments')">💬 2h Replies</button>
+          </div>
+          <div class="video-inputs">
+            <input placeholder="Hook / AI demo topic..." value="${escapeHtml(v.topic)}" oninput="editVid(${idx}, 'topic', this.value)" />
+            <input placeholder="24h views" value="${escapeHtml(v.views)}" oninput="editVid(${idx}, 'views', this.value)" />
+          </div>
+        </div>`).join('');
+      const postedCount = state.videos.filter(v => v.posted).length;
+      document.getElementById('videosPostedBadge').textContent = `${postedCount}/18 Posted`;
+    }
+
+    function toggleVid(idx, field) {
+      state.videos[idx][field] = !state.videos[idx][field];
+      saveState();
+      renderVideos();
+    }
+
+    function editVid(idx, field, val) {
+      state.videos[idx][field] = val;
+      saveState();
+    }
+
+    function escapeHtml(s) {
+      return (s || '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    function initProfile() {
+      ['vertical','lang','camera','current','ai','tiktok','goal'].forEach(k => {
+        const el = document.getElementById('prof_' + k);
+        el.value = state.profile[k] || '';
+        el.addEventListener('input', () => {
+          state.profile[k] = el.value;
+          saveState();
+        });
+      });
+    }
+
+    function updateProgress() {
+      const totalChecks = QUICK_START.length + PHASE_12.length + PHASE_45.length + state.videos.length;
+      const doneChecks = [...QUICK_START, ...PHASE_12, ...PHASE_45].filter(i => state.checks[i.id]).length
+        + state.videos.filter(v => v.posted).length;
+      const pct = totalChecks ? Math.round((doneChecks / totalChecks) * 100) : 0;
+      document.getElementById('pctText').textContent = pct + '%';
+      document.getElementById('countText').textContent = `${doneChecks}/${totalChecks} done`;
+      const circ = 94.25;
+      document.getElementById('ringFg').style.strokeDashoffset = circ - (pct / 100) * circ;
+    }
+
+    function renderStaticLists() {
+      document.getElementById('hooksList').innerHTML = HOOKS.map((h, i) =>
+        `<div class="mini-item"><strong>${i+1}. ${h[0]}</strong><span>${h[1]}</span></div>`
+      ).join('');
+
+      document.getElementById('demosList').innerHTML = DEMOS.map((d, i) =>
+        `<div class="mini-item"><strong>Demo ${i+1}</strong><span>${d}</span></div>`
+      ).join('');
+
+      document.getElementById('stillsGrid').innerHTML = STILLS.map((s, i) => `
+        <div class="still-card" onclick="openLightbox(${i})">
+          <img src="stills/${s.file}" loading="lazy" alt="${s.title}" />
+          <div class="still-card-info">
+            <div class="still-card-title">${s.title}</div>
+            <div class="still-card-ts">⏱ ${s.ts}</div>
+          </div>
+        </div>`).join('');
+    }
+
+    function openLightbox(idx) {
+      const s = STILLS[idx];
+      document.getElementById('lbImg').src = 'stills/' + s.file;
+      document.getElementById('lbTitle').textContent = `${s.title} (${s.ts})`;
+      document.getElementById('lbLink').href = `https://www.youtube.com/watch?v=nnqnfbGbuoA&t=${s.sec}s`;
+      document.getElementById('lightbox').classList.add('open');
+    }
+
+    function closeLightbox() {
+      document.getElementById('lightbox').classList.remove('open');
+    }
+
+    function switchTab(name, btn) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    function copyText(id) {
+      const txt = document.getElementById(id).textContent;
+      navigator.clipboard.writeText(txt).then(() => showToast('Copied to clipboard!'));
+    }
+
+    function copyProfileSnapshot() {
+      const p = state.profile;
+      const msg = `My Onboarding Profile:\n1. Verticals: ${p.vertical || '(not set)'}\n2. Language/Vibe: ${p.lang || '(not set)'}\n3. Camera: ${p.camera || '(not set)'}\n4. Current Services: ${p.current || '(not set)'}\n5. First AI Service: ${p.ai || '(not set)'}\n6. TikTok Status: ${p.tiktok || '(not set)'}\n7. Pace & Goal: ${p.goal || '(not set)'}`;
+      navigator.clipboard.writeText(msg).then(() => showToast('Profile copied — paste in chat!'));
+    }
+
+    function copyProgressSummary() {
+      const posted = state.videos.filter(v => v.posted);
+      const outliers = state.videos.filter(v => v.outlier);
+      const msg = `30-Day AI Brand Progress (${document.getElementById('pctText').textContent}):\n- Videos Posted: ${posted.length}/18\n- 10x Outliers: ${outliers.length}\n- Latest Video: ${posted.length ? 'Video #' + posted[posted.length-1].num + ' (' + (posted[posted.length-1].topic || 'untitled') + ', ' + (posted[posted.length-1].views || '?') + ' views)' : 'None yet'}`;
+      navigator.clipboard.writeText(msg).then(() => showToast('Progress snapshot copied!'));
+    }
+
+    function shareApp() {
+      if (navigator.share) {
+        navigator.share({ title: '30-Day AI Brand & Services Tracker', url: location.href });
+      } else {
+        navigator.clipboard.writeText(location.href).then(() => showToast('Link copied!'));
+      }
+    }
+
+    function resetAll() {
+      if (confirm('Reset all checkboxes, video entries, and profile fields on this device?')) {
+        localStorage.removeItem(STORE_KEY);
+        state = defaultState();
+        initProfile();
+        renderAllChecklists();
+        renderVideos();
+        updateProgress();
+        showToast('Tracker reset');
+      }
+    }
+
+    async function loadTranscript() {
+      try {
+        const res = await fetch('transcript-data.json');
+        transcriptData = await res.json();
+        document.getElementById('tCount').textContent = `${transcriptData.length} blocks`;
+        renderTranscript(transcriptData);
+      } catch {
+        document.getElementById('tCount').textContent = 'Offline';
+      }
+    }
+
+    function renderTranscript(list) {
+      document.getElementById('transcriptList').innerHTML = list.slice(0, 80).map(b =>
+        `<div class="t-block"><a href="https://www.youtube.com/watch?v=nnqnfbGbuoA&t=${b.sec}s" target="_blank">[${b.ts}]</a>${escapeHtml(b.text)}</div>`
+      ).join('') + (list.length > 80 ? `<p class="sub" style="text-align:center;margin-top:8px;">Showing first 80 of ${list.length} matches — narrow your search to see more.</p>` : '');
+    }
+
+    function filterTranscript() {
+      const q = document.getElementById('tSearch').value.trim().toLowerCase();
+      if (!q) return renderTranscript(transcriptData);
+      renderTranscript(transcriptData.filter(b => b.text.toLowerCase().includes(q)));
+    }
+
+    renderAllChecklists();
+    renderVideos();
+    initProfile();
+    renderStaticLists();
+    updateProgress();
+    loadTranscript();
+  </script>
+</body>
+</html>
