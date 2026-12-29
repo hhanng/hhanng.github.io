@@ -2,52 +2,38 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>You're invited to pick a place · Supp</title>
-<meta name="description" content="Tap below to join the room and swipe together. Room code:">
-<meta property="og:title" content="You're invited to pick a place">
-<meta property="og:description" content="Tap below to join the room and swipe together. Room code:">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Help pick where we eat · Supp</title>
+<meta name="description" content="Swipe on places with your friends. Works in your browser, no account needed.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0B0B0D">
+<meta property="og:title" content="Help pick where we eat">
+<meta property="og:description" content="Swipe on places with your friends. Works in your browser, no account needed.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Supp">
+<meta property="og:image" content="https://vuhanhan.com/food-match/invite.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A stack of cards to swipe, phở on top">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Inter:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="_link.css">
 </head>
-<body>
+<body data-kind="room">
 <main>
-  <p class="word">sup<b>p</b></p>
-  <h1 id="head">You're invited to pick a place</h1>
-  <p id="sub">Tap below to join the room and swipe together. Room code:</p>
-  <code class="code" id="code">······</code>
-  <a class="btn" id="open" href="#">Open Supp and join</a>
-  <a class="btn ghost" id="get" href="https://food-match-app-six.vercel.app/">No app? Continue in your browser</a>
-  <p class="fine">
-    New here? <a href="https://vuhanhan.com/supp/">See what Supp does</a><br>
-    <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a>
-  </p>
+  <p class="word" aria-label="supp"><span>s</span><span>u</span><span>p</span><span>p</span></p>
+  <div class="deck" id="deck" aria-hidden="true"></div>
+  <div class="ask">
+    <h1 id="head">Help pick where we eat</h1>
+    <p id="sub">Swipe right on places you’d go. No app, no account.</p>
+    <a class="btn" id="web" href="https://food-match-app-six.vercel.app/">Start swiping</a>
+    <a class="app" id="open" href="#">I have the app</a>
+    <p class="fine" id="codeline">Room code <b id="code"></b></p>
+    <p class="fine"><a href="https://vuhanhan.com/supp/">What is Supp?</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></p>
+  </div>
 </main>
-<script>
-(function () {
-  // The code travels as ?c=ABC123. Keep it strict: only the characters a room or
-  // friend code can contain, so a junk query string can never reach the app.
-  var raw = new URLSearchParams(location.search).get('c') || '';
-  var code = raw.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
-  var open = document.getElementById('open');
-  if (!code) {
-    document.getElementById('head').textContent = 'This link is incomplete';
-    document.getElementById('sub').textContent = 'Ask your friend to send it again.';
-    document.getElementById('code').remove();
-    open.remove();
-    return;
-  }
-  document.getElementById('code').textContent = code;
-  var deep = 'supp://room/' + code;
-  open.setAttribute('href', deep);
-  // Same invite in the web version, for a phone without the app.
-  document.getElementById('get').setAttribute('href', 'https://food-match-app-six.vercel.app/room/' + code);
-  // Hand off to the app straight away when it is installed. If nothing takes the
-  // link the page simply stays put, which is the "get the app" case.
-  setTimeout(function () { location.href = deep; }, 350);
-})();
-</script>
+<script src="_link.js"></script>
 </body>
 </html>
