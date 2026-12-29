@@ -1,0 +1,729 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>iMessage Hub + Voice Twin — Personal AI Messaging MCP | Han Han Nguyen</title>
+  <meta name="description" content="A 24/7 local macOS iMessage MCP server with a Personal Voice Twin that learns your exact texting style and sends safely through a prompt-injection-hardened approval gateway." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --pink: #ffb7c5;
+      --pink-dark: #e08da0;
+      --pink-soft: #fff0f5;
+      --cream: #fff9fa;
+      --card: #ffffff;
+      --ink: #1f2a1b;
+      --muted: #5f685c;
+      --border: #f5d6df;
+      --ok-bg: #eefbf3;
+      --ok-ink: #1e6b3c;
+      --ok-border: #b7ebcb;
+      --shadow: 0 8px 28px rgba(224, 141, 160, 0.12);
+    }
+
+    * { box-sizing: border-box; margin: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: "Poppins", system-ui, sans-serif;
+      color: var(--ink);
+      background: radial-gradient(circle at 70% 15%, #fff0f5 0%, #fff5f8 60%, #ffffff 100%);
+      padding: 24px 16px 56px;
+      line-height: 1.65;
+    }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; cursor: pointer; }
+    code, pre { font-family: "JetBrains Mono", ui-monospace, monospace; }
+
+    .container {
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      background: var(--cream);
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      box-shadow: var(--shadow);
+      padding: 32px 36px 40px;
+    }
+
+    /* Top Nav */
+    .nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 28px;
+    }
+    .back-link {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--pink-dark);
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--pink-soft);
+      transition: background .2s ease;
+    }
+    .back-link:hover { background: var(--pink); color: var(--ink); }
+    .nav-links { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      border: 1.5px solid var(--border);
+      background: var(--card);
+      color: var(--ink);
+      transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
+    }
+    .btn.primary {
+      background: linear-gradient(135deg, var(--pink), var(--pink-dark));
+      border-color: transparent;
+      color: #ffffff;
+      box-shadow: 0 6px 18px rgba(224, 141, 160, 0.35);
+    }
+    .btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(224, 141, 160, 0.22); }
+
+    /* Hero */
+    .hero { padding: 8px 0 32px; border-bottom: 1px solid var(--border); }
+    .pill-tag {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--pink-dark);
+      background: var(--pink-soft);
+      padding: 5px 14px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+    .hero h1 {
+      font-size: clamp(2rem, 4.5vw, 2.9rem);
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      margin-bottom: 12px;
+    }
+    .hero p.lead {
+      font-size: 1.04rem;
+      color: var(--muted);
+      max-width: 64ch;
+      margin-bottom: 20px;
+    }
+    .cta-row { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 22px; }
+    .highlights {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .chip {
+      font-size: 0.8rem;
+      font-weight: 500;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 13px;
+      color: var(--ink);
+    }
+    .chip b { color: var(--pink-dark); }
+
+    section { padding: 34px 0; border-bottom: 1px solid var(--border); }
+    section:last-of-type { border-bottom: 0; padding-bottom: 10px; }
+    h2 {
+      font-size: 1.45rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      letter-spacing: -0.015em;
+    }
+    .sub {
+      color: var(--muted);
+      font-size: 0.94rem;
+      margin-bottom: 20px;
+      max-width: 66ch;
+    }
+
+    /* Animated Left-to-Right Beam Hero Card */
+    .beam-stage {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 26px 24px;
+      margin-bottom: 20px;
+      box-shadow: 0 6px 22px rgba(224, 141, 160, 0.1);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .beam-node {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      min-width: 150px;
+      gap: 8px;
+    }
+    .node-icon {
+      position: relative;
+      width: 68px;
+      height: 68px;
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--cream);
+      border: 1.5px solid var(--border);
+      box-shadow: 0 6px 16px rgba(224, 141, 160, 0.15);
+    }
+    .node-icon.ai-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+      padding: 9px;
+      background: #ffffff;
+    }
+    .ai-mini {
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: #fff;
+    }
+    .node-icon.hub {
+      background: linear-gradient(145deg, #2a2433, #181420);
+      border-color: var(--pink-dark);
+    }
+    .node-icon.imsg {
+      background: linear-gradient(145deg, #4ade80, #22c55e);
+      border-color: #22c55e;
+    }
+    .badge-247 {
+      position: absolute;
+      right: -10px;
+      bottom: -6px;
+      background: #22c55e;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 2.5px solid #ffffff;
+    }
+    .voice-bars { display: flex; align-items: center; gap: 3px; height: 28px; }
+    .voice-bars span {
+      width: 4px;
+      border-radius: 999px;
+      background: var(--pink);
+      animation: eqPulse 1.35s ease-in-out infinite;
+    }
+    .voice-bars span:nth-child(1) { height: 10px; animation-delay: 0s; }
+    .voice-bars span:nth-child(2) { height: 22px; animation-delay: 0.15s; background: #fff; }
+    .voice-bars span:nth-child(3) { height: 28px; animation-delay: 0.3s; background: var(--pink-dark); }
+    .voice-bars span:nth-child(4) { height: 18px; animation-delay: 0.45s; background: #fff; }
+    .voice-bars span:nth-child(5) { height: 12px; animation-delay: 0.6s; }
+    @keyframes eqPulse {
+      0%, 100% { transform: scaleY(0.65); opacity: 0.85; }
+      50% { transform: scaleY(1.12); opacity: 1; }
+    }
+    .beam-node b { font-size: 0.94rem; }
+    .beam-pill {
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 3px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--pink-soft);
+      color: var(--pink-dark);
+    }
+    .beam-pill.hub-pill {
+      background: linear-gradient(135deg, var(--pink), var(--pink-dark));
+      border-color: transparent;
+      color: #fff;
+    }
+    .beam-pill.ok-pill {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+      color: var(--ok-ink);
+    }
+    .beam-connector {
+      flex: 1;
+      min-width: 56px;
+      display: flex;
+      align-items: center;
+    }
+    .beam-track {
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      position: relative;
+      overflow: hidden;
+    }
+    .beam-track.pink { background: rgba(224, 141, 160, 0.25); }
+    .beam-track.green { background: rgba(34, 197, 94, 0.22); }
+    .beam-pulse {
+      position: absolute;
+      top: 0;
+      left: -40%;
+      width: 45%;
+      height: 100%;
+      border-radius: 999px;
+      animation: beamMove 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+    .beam-track.pink .beam-pulse {
+      background: linear-gradient(90deg, transparent, var(--pink-dark), #ff85a2, transparent);
+    }
+    .beam-track.green .beam-pulse {
+      background: linear-gradient(90deg, transparent, #22c55e, #4ade80, transparent);
+      animation-delay: 0.9s;
+    }
+    .beam-arrow {
+      width: 0;
+      height: 0;
+      border-top: 6px solid transparent;
+      border-bottom: 6px solid transparent;
+      margin-left: -1px;
+    }
+    .beam-arrow.pink { border-left: 9px solid var(--pink-dark); }
+    .beam-arrow.green { border-left: 9px solid #22c55e; }
+    @keyframes beamMove {
+      0% { left: -45%; opacity: 0; }
+      15% { opacity: 1; }
+      85% { opacity: 1; }
+      100% { left: 105%; opacity: 0; }
+    }
+
+    /* Interactive Step-by-Step Pipeline */
+    .wf-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .wf-tab {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 7px 15px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      transition: all .18s ease;
+    }
+    .wf-tab[aria-pressed="true"] {
+      background: var(--pink-dark);
+      border-color: var(--pink-dark);
+      color: #fff;
+    }
+    .workflow-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px 18px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.03);
+    }
+    .flow-track {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      position: relative;
+      align-items: stretch;
+    }
+    .flow-line {
+      position: absolute;
+      top: 30px;
+      left: 8%;
+      right: 8%;
+      height: 3px;
+      background: var(--pink-soft);
+      border-radius: 99px;
+      overflow: hidden;
+      z-index: 0;
+    }
+    .flow-line-pulse {
+      width: 24%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, var(--pink-dark), transparent);
+      border-radius: 99px;
+      animation: travel 4.5s linear infinite;
+    }
+    @keyframes travel {
+      0% { transform: translateX(-110%); }
+      100% { transform: translateX(460%); }
+    }
+    .step-node {
+      position: relative;
+      z-index: 1;
+      background: var(--cream);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 10px;
+      text-align: center;
+      transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease;
+    }
+    .step-node.active {
+      border-color: var(--pink-dark);
+      background: #ffffff;
+      transform: translateY(-4px);
+      box-shadow: 0 10px 22px rgba(224, 141, 160, 0.22);
+    }
+    .step-badge {
+      width: 34px;
+      height: 34px;
+      margin: 0 auto 8px;
+      border-radius: 50%;
+      background: var(--pink-soft);
+      color: var(--pink-dark);
+      display: grid;
+      place-items: center;
+      font-size: 0.92rem;
+      font-weight: 700;
+      transition: background .25s ease, color .25s ease;
+    }
+    .step-node.active .step-badge {
+      background: var(--pink-dark);
+      color: #fff;
+    }
+    .step-node b { display: block; font-size: 0.83rem; margin-bottom: 4px; }
+    .step-node span { display: block; font-size: 0.74rem; color: var(--muted); line-height: 1.4; }
+    .wf-caption {
+      margin-top: 16px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: var(--pink-soft);
+      font-size: 0.86rem;
+      color: var(--ink);
+    }
+    .wf-caption b { color: var(--pink-dark); }
+
+    /* Feature & Architecture Grids */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.03);
+    }
+    .card .tag {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--pink-dark);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .card h3 { font-size: 1.08rem; font-weight: 700; }
+    .card p { font-size: 0.88rem; color: var(--muted); }
+    .card .detail {
+      margin-top: auto;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+      font-size: 0.79rem;
+      color: var(--ink);
+    }
+
+    /* Technical Spec List */
+    .spec-list {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    .spec-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+    .spec-item .label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--pink-dark);
+      margin-bottom: 4px;
+    }
+    .spec-item p { font-size: 0.84rem; color: var(--ink); line-height: 1.5; }
+    .spec-item code {
+      font-size: 0.78rem;
+      background: var(--pink-soft);
+      padding: 1px 6px;
+      border-radius: 6px;
+      color: var(--ink);
+    }
+
+    .footer-note {
+      margin-top: 26px;
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .footer-note a { color: var(--pink-dark); font-weight: 600; }
+
+    @media (max-width: 780px) {
+      .container { padding: 22px 18px 30px; }
+      .beam-stage { flex-direction: column; padding: 20px 14px; }
+      .beam-connector { width: 100%; max-width: 180px; }
+      .flow-track { grid-template-columns: 1fr; }
+      .flow-line { display: none; }
+      .grid, .spec-list { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <nav class="nav">
+      <a class="back-link" href="../">&larr; Back to Portfolio</a>
+      <div class="nav-links">
+        <a class="btn" href="#how-it-works">How It Works</a>
+        <a class="btn primary" href="https://github.com/hhanng/imessage-hub" target="_blank" rel="noopener">View Code &#8599;</a>
+      </div>
+    </nav>
+
+    <header class="hero">
+      <span class="pill-tag">MCP Server · Personal Voice Twin · 24/7 macOS Daemon</span>
+      <h1>iMessage Hub + Voice Twin</h1>
+      <p class="lead">
+        Tell your AI assistant who to text — it learns how you actually talk from your past iMessages and social media, drafts in your exact voice and per-contact tone, and sends safely through macOS Messages.
+      </p>
+      <div class="cta-row">
+        <a class="btn primary" href="https://github.com/hhanng/imessage-hub" target="_blank" rel="noopener">GitHub Repo &#8599;</a>
+        <a class="btn" href="#architecture">Technical Architecture</a>
+      </div>
+      <div class="highlights">
+        <span class="chip"><b>22</b> MCP Tools</span>
+        <span class="chip"><b>3,000+</b> Sent Texts Analyzed</span>
+        <span class="chip"><b>24/7</b> Local LaunchAgent</span>
+        <span class="chip"><b>Prompt-Injection</b> Hardened</span>
+        <span class="chip"><b>23 / 23</b> Pytest Passing</span>
+      </div>
+    </header>
+
+    <!-- ANIMATED BEAM + INTERACTIVE FLOW -->
+    <section id="how-it-works">
+      <h2>How It Works</h2>
+      <p class="sub">
+        In plain English: your AI app talks to a local hub running quietly on your MacBook. Before sending any text, the hub checks your Voice Twin profile so the message sounds like you — not a robot — and enforces a safety gate so incoming spam can never hijack your AI.
+      </p>
+
+      <div class="beam-stage" aria-label="Animated flow from AI apps to Voice Twin MCP Hub to iMessage">
+        <div class="beam-node">
+          <div class="node-icon ai-grid">
+            <div class="ai-mini" style="background:#d97757">&#10035;</div>
+            <div class="ai-mini" style="background:linear-gradient(135deg,#6366f1,#3b82f6)">&#10022;</div>
+            <div class="ai-mini" style="background:#10a37f">&#9678;</div>
+            <div class="ai-mini" style="background:#1f2a1b">HH</div>
+          </div>
+          <b>Your AI Apps</b>
+          <span class="beam-pill">Antigravity · Claude · Cursor</span>
+        </div>
+
+        <div class="beam-connector">
+          <div class="beam-track pink"><div class="beam-pulse"></div></div>
+          <div class="beam-arrow pink"></div>
+        </div>
+
+        <div class="beam-node">
+          <div class="node-icon hub">
+            <div class="voice-bars"><span></span><span></span><span></span><span></span><span></span></div>
+            <span class="badge-247">24/7</span>
+          </div>
+          <b>Voice Twin Hub</b>
+          <span class="beam-pill hub-pill">MCP · Your Tone</span>
+        </div>
+
+        <div class="beam-connector">
+          <div class="beam-track green"><div class="beam-pulse"></div></div>
+          <div class="beam-arrow green"></div>
+        </div>
+
+        <div class="beam-node">
+          <div class="node-icon imsg">
+            <svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+              <path d="M18 5C10.3 5 4 10.1 4 16.4c0 3.5 2 6.7 5.1 8.8-.3 1.8-1.2 3.5-2.4 4.7 2.5-.2 5.1-1.1 7.1-2.4 1.3.3 2.7.5 4.2.5 7.7 0 14-5.1 14-11.4S25.7 5 18 5z" fill="#fff"/>
+            </svg>
+          </div>
+          <b>iMessage</b>
+          <span class="beam-pill ok-pill">Sent as You &#10003;</span>
+        </div>
+      </div>
+
+      <div class="wf-tabs" role="tablist" aria-label="Choose a workflow">
+        <button class="wf-tab" data-mode="voice" aria-pressed="true">Text in My Voice</button>
+        <button class="wf-tab" data-mode="triage" aria-pressed="false">24/7 Background Triage</button>
+        <button class="wf-tab" data-mode="clone" aria-pressed="false">Social + iMessage Cloning</button>
+      </div>
+
+      <div class="workflow-box">
+        <div class="flow-track" id="flow-track">
+          <div class="flow-line"><div class="flow-line-pulse"></div></div>
+        </div>
+        <div class="wf-caption" id="wf-caption"></div>
+      </div>
+    </section>
+
+    <!-- CORE FEATURES (PLAIN ENGLISH + SUBSTANCE) -->
+    <section id="features">
+      <h2>What It Includes</h2>
+      <p class="sub">
+        Designed to be effortless for everyday texting while solving real systems problems: voice fidelity, privacy, and prompt-injection security.
+      </p>
+      <div class="grid">
+        <article class="card">
+          <span class="tag">Personalization</span>
+          <h3>Personal Voice Twin</h3>
+          <p>
+            Scans your sent iMessages to measure your real texting fingerprint — English/Vietnamese/Vietglish ratio, lowercase habits, punctuation, burst-texting cadence, emoji frequency, and signature slang.
+          </p>
+          <div class="detail">
+            <b>Per-contact register:</b> Automatically pulls your last 20 sent texts to that exact person so pronouns and tone match friends, family, or coworkers.
+          </div>
+        </article>
+
+        <article class="card">
+          <span class="tag">Multi-Source Learning</span>
+          <h3>Social Media Style Cloner</h3>
+          <p>
+            Blends Instagram/Facebook JSON exports (with automatic Meta UTF-8 mojibake repair), X/Twitter <code>tweets.js</code>, Threads, CSV/TXT files, or pasted posts right into your voice profile.
+          </p>
+          <div class="detail">
+            <b>Privacy-first redaction:</b> Strips OTP codes, passwords, API keys, and card numbers locally before saving examples.
+          </div>
+        </article>
+
+        <article class="card">
+          <span class="tag">AI Security</span>
+          <h3>Prompt-Injection-Hardened Send Gate</h3>
+          <p>
+            Incoming messages from other people are wrapped as <code>UNTRUSTED_EXTERNAL_DATA</code>, scrubbed of invisible Unicode, and scanned for injection attacks.
+          </p>
+          <div class="detail">
+            <b>Session-aware gating:</b> Direct user commands send smoothly; reading external texts taints the session and enforces a native macOS approval dialog or Local Web Inbox click with SHA-256 verification.
+          </div>
+        </article>
+
+        <article class="card">
+          <span class="tag">24/7 Infrastructure</span>
+          <h3>Local Daemon, Memory Vault &amp; Web Inbox</h3>
+          <p>
+            Runs 24/7 on <code>127.0.0.1:8765</code> as a macOS LaunchAgent, extracts events/tasks into a local SQLite + Markdown vault, and gives you a live Approval Web Inbox + Voice Twin dashboard.
+          </p>
+          <div class="detail">
+            <b>Plug into any assistant:</b> Works over Stdio MCP, Streamable HTTP (<code>/mcp</code>), or authenticated local JSON-RPC (<code>/api/rpc</code>).
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- TECHNICAL ARCHITECTURE FOR ENGINEERS / RECRUITERS -->
+    <section id="architecture">
+      <h2>Under the Hood (Technical Stack)</h2>
+      <p class="sub">
+        Built in Python 3.13 with zero cloud storage of your messages — all state lives locally in <code>~/.imessage-hub/</code> with <code>chmod 600</code> secrets and loopback-only binding.
+      </p>
+      <div class="spec-list">
+        <div class="spec-item">
+          <div class="label">Protocol &amp; Server</div>
+          <p><code>MCP 2.x</code> (<code>MCPServer</code>, 22 tools) over Stdio &amp; Streamable HTTP mounted inside <code>FastAPI</code> + <code>Uvicorn</code> on <code>127.0.0.1:8765</code> with Host-header DNS-rebinding &amp; CSRF protection.</p>
+        </div>
+        <div class="spec-item">
+          <div class="label">macOS Messages &amp; Contacts</div>
+          <p>Read-only SQLite access to <code>~/Library/Messages/chat.db?mode=ro</code> with a custom <code>NSArchiver</code>/typedstream <code>attributedBody</code> binary decoder for macOS Ventura–Sequoia, plus zero-dependency <code>osascript</code> (<code>on run argv</code>) send &amp; chat fallbacks.</p>
+        </div>
+        <div class="spec-item">
+          <div class="label">AI Backends (Zero-RAM Friendly)</div>
+          <p>Hot-swappable background extractor: <code>Gemini API</code> (<code>gemini-3.1-flash-lite</code>, 0 MB local RAM on an 8 GB M2 MacBook), local <code>Ollama</code>, <code>Claude</code>, or offline <code>Heuristic</code>.</p>
+        </div>
+        <div class="spec-item">
+          <div class="label">Testing &amp; Privacy Verification</div>
+          <p><code>23/23</code> automated <code>pytest</code> integration &amp; security tests (prompt-injection, taint gating, attachments, Voice Twin RPC &amp; Web UI) + pre-commit <code>privacy_audit.py</code> scanner.</p>
+        </div>
+      </div>
+
+      <p class="footer-note">
+        Extended from <a href="https://github.com/khanimation/imessage-hub" target="_blank" rel="noopener">khanimation/imessage-hub</a> with Personal Voice Twin, Social Media Style Cloner, Voice Twin Web UI + Animated Beam, AppleScript fallbacks, and multi-assistant integration.
+      </p>
+    </section>
+  </div>
+
+  <script>
+    const FLOWS = {
+      voice: {
+        steps: [
+          { n: "1", title: "You Tell AI", desc: "Say who to text and what you mean" },
+          { n: "2", title: "Load Voice Twin", desc: "Fetch global style + last 20 texts to them" },
+          { n: "3", title: "Draft Like You", desc: "Match slang, casing, burst & pronouns" },
+          { n: "4", title: "Safety Gate", desc: "SHA-256 hash + taint-aware approval" },
+          { n: "5", title: "iMessage Sent", desc: "Delivered via macOS Messages.app" }
+        ],
+        caption: "<b>Voice-Cloned Sending:</b> Instead of generic AI phrasing, the assistant calls <code>voice_get_profile(contact)</code> before drafting so your message matches your real tone with that exact person."
+      },
+      triage: {
+        steps: [
+          { n: "1", title: "New iMessage", desc: "24/7 watcher polls chat.db read-only" },
+          { n: "2", title: "Quarantine", desc: "Tag UNTRUSTED + strip hidden Unicode" },
+          { n: "3", title: "Gemini Lite", desc: "Zero-tool extraction of events & tasks" },
+          { n: "4", title: "Memory Vault", desc: "Save proposed memories & staged items" },
+          { n: "5", title: "Web Inbox", desc: "Review & approve on 127.0.0.1:8765" }
+        ],
+        caption: "<b>24/7 Background Triage:</b> Incoming messages are summarized with zero tool permissions so a malicious text can never trigger a send or shell command."
+      },
+      clone: {
+        steps: [
+          { n: "1", title: "Sent History", desc: "Scan up to 3,000 sent iMessages" },
+          { n: "2", title: "Social Exports", desc: "Blend Instagram, X, Threads & notes" },
+          { n: "3", title: "OTP Redactor", desc: "Drop 2FA codes, passwords & keys" },
+          { n: "4", title: "Style Metrics", desc: "Compute language mix, casing & bursts" },
+          { n: "5", title: "Voice Guide", desc: "Save JSON + Markdown for every AI app" }
+        ],
+        caption: "<b>Personal Style Profiler:</b> Turns your real messages and social posts into a compact, local voice guide stored at <code>~/.imessage-hub/vault/voice_profile.md</code>."
+      }
+    };
+
+    let currentMode = "voice";
+    let activeStep = 0;
+
+    function renderFlow() {
+      const data = FLOWS[currentMode];
+      const track = document.getElementById("flow-track");
+      track.innerHTML = '<div class="flow-line"><div class="flow-line-pulse"></div></div>' +
+        data.steps.map((s, idx) => `
+          <div class="step-node ${idx === activeStep ? "active" : ""}">
+            <div class="step-badge">${s.n}</div>
+            <b>${s.title}</b>
+            <span>${s.desc}</span>
+          </div>
+        `).join("");
+      document.getElementById("wf-caption").innerHTML = data.caption;
+    }
+
+    document.querySelectorAll(".wf-tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        currentMode = btn.dataset.mode;
+        activeStep = 0;
+        document.querySelectorAll(".wf-tab").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+        renderFlow();
+      });
+    });
+
+    renderFlow();
+    setInterval(() => {
+      activeStep = (activeStep + 1) % FLOWS[currentMode].steps.length;
+      renderFlow();
+    }, 1700);
+  </script>
+</body>
+</html>
