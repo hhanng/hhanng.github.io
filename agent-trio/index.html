@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="en" data-theme="wine">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agent Trio — Hand-Written AI Agents by Han Han</title>
+<meta name="description" content="Four real AI agents on one 99-line hand-written loop. No LangChain, no CrewAI. Browser, Repo Watcher (0.98 recall), Multi-Agent Debate, and Personal Daily Secretary.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#2b0e1c;--deep:#1c0711;--panel:#240b17;--accent:#ffb1c8;--ink:#fbeeee;--muted:#cfa3b4;--warn:#ffd95c;--ok:#86efac;--rule:2px solid var(--ink);--accent-ink:#1c0711;
+}
+:root[data-theme="midnight"]{
+  --bg:#0b1120;--deep:#060a14;--panel:#111a2e;--accent:#38bdf8;--ink:#e2e8f0;--muted:#94a3b8;--warn:#facc15;--ok:#4ade80;--rule:2px solid #cbd5e1;--accent-ink:#060a14;
+}
+:root[data-theme="paper"]{
+  --bg:#f6f1e7;--deep:#eae2d3;--panel:#fffdf8;--accent:#e11d48;--ink:#1c1917;--muted:#57534e;--warn:#f59e0b;--ok:#15803d;--rule:2px solid #1c1917;--accent-ink:#ffffff;
+}
+:root[data-theme="matcha"]{
+  --bg:#101f1a;--deep:#091410;--panel:#152922;--accent:#6ee7b7;--ink:#ecfdf5;--muted:#8ec0ae;--warn:#fde047;--ok:#6ee7b7;--rule:2px solid #d1fae5;--accent-ink:#091410;
+}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth}
+body{font:400 16px/1.6 'Be Vietnam Pro',system-ui,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
+a{color:inherit;text-decoration:none}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+code,pre{font-family:'JetBrains Mono',ui-monospace,monospace}
+
+/* Top ticker + theme switcher */
+.topbar{position:sticky;top:0;z-index:50;background:var(--deep);border-bottom:var(--rule);display:grid;grid-template-columns:auto 1fr auto;align-items:center}
+.back{padding:9px 16px;border-right:var(--rule);font-size:13px;font-weight:700;white-space:nowrap}
+.back:hover{background:var(--accent);color:var(--accent-ink)}
+.ticker{overflow:hidden;white-space:nowrap;color:var(--accent);font-size:13px;font-weight:600;padding:8px 0}
+.ticker span{display:inline-block;padding-left:100%;animation:marquee 32s linear infinite}
+.ticker:hover span{animation-play-state:paused}
+@keyframes marquee{0%{transform:translateX(0)}100%{transform:translateX(-100%)}}
+.themes{display:flex;border-left:var(--rule);height:100%}
+.themes button{border:0;border-right:1px solid var(--bg);background:none;color:var(--muted);font-size:12px;font-weight:700;padding:8px 12px;display:flex;align-items:center;gap:6px}
+.themes button:last-child{border-right:0}
+.themes button:hover{color:var(--ink)}
+.themes button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;border:1px solid currentColor}
+
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+
+/* Hero */
+.hero{padding:64px 0 48px;border-bottom:var(--rule)}
+.eyebrow{display:inline-block;font:600 12px/1 'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.08em;padding:6px 10px;border:var(--rule);color:var(--accent);margin-bottom:20px}
+.hero h1{font-weight:900;font-size:clamp(40px,6.5vw,76px);line-height:1.02;letter-spacing:-.035em;margin-bottom:18px}
+.hero h1 em{font-style:normal;color:var(--accent)}
+.typewriter-row{font:600 clamp(17px,2.2vw,22px)/1.4 'JetBrains Mono',monospace;min-height:34px;color:var(--warn);margin-bottom:18px}
+.cursor{display:inline-block;width:10px;height:1.05em;background:var(--accent);vertical-align:-2px;margin-left:4px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.hero p.lead{max-width:66ch;color:var(--muted);font-size:18px;margin-bottom:28px}
+.cta-row{display:flex;flex-wrap:wrap;gap:12px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 22px;border:var(--rule);font-weight:700;font-size:15px;background:none;transition:transform .12s ease,background .12s ease}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn:hover{transform:translate(-2px,-2px);box-shadow:4px 4px 0 var(--ink)}
+.btn.primary:hover{box-shadow:4px 4px 0 var(--ink)}
+
+/* Metrics strip */
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:var(--rule)}
+.metric{padding:24px 20px;border-right:var(--rule)}
+.metric:last-child{border-right:0}
+.metric b{display:block;font-weight:900;font-size:34px;line-height:1.1;color:var(--accent)}
+.metric span{font-size:13px;color:var(--muted)}
+
+section{padding:56px 0;border-bottom:var(--rule)}
+section:last-of-type{border-bottom:0}
+.sec-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:26px}
+.sec-head h2{font-weight:900;font-size:clamp(26px,3.6vw,40px);letter-spacing:-.025em;line-height:1.1}
+.sec-head p{color:var(--muted);max-width:56ch}
+
+/* 4-Agent overview cards */
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+.card{background:var(--panel);border:var(--rule);padding:24px;display:flex;flex-direction:column;gap:10px}
+.card .tag{font:600 12px/1 'JetBrains Mono',monospace;color:var(--accent);text-transform:uppercase}
+.card h3{font-weight:900;font-size:23px;letter-spacing:-.02em}
+.card p{color:var(--muted);font-size:15px}
+.card .guard{margin-top:auto;padding-top:10px;border-top:1px dashed var(--muted);font:600 12.5px/1.4 'JetBrains Mono',monospace;color:var(--warn)}
+
+/* Interactive Playground */
+.playground{border:var(--rule);background:var(--deep);display:grid;grid-template-columns:240px 1fr;min-height:460px}
+.pg-nav{border-right:var(--rule);display:flex;flex-direction:column}
+.pg-nav button{border:0;border-bottom:var(--rule);background:none;text-align:left;padding:18px 20px;flex:1;display:flex;flex-direction:column;justify-content:center;gap:4px}
+.pg-nav button:last-child{border-bottom:0}
+.pg-nav button b{font-weight:900;font-size:19px}
+.pg-nav button span{font-size:12.5px;color:var(--muted)}
+.pg-nav button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.pg-nav button[aria-pressed="true"] span{color:var(--accent-ink);opacity:.85}
+.pg-main{display:grid;grid-template-rows:auto 1fr auto;min-width:0}
+.pg-bar{padding:14px 20px;border-bottom:var(--rule);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--panel)}
+.pg-bar .title{font:600 13.5px/1.3 'JetBrains Mono',monospace}
+.pg-body{padding:20px;overflow:auto;max-height:440px;display:flex;flex-direction:column;gap:10px}
+.log-line{font:400 13.5px/1.5 'JetBrains Mono',monospace;color:var(--muted);padding:4px 0}
+.log-line.tool{color:var(--ink)}
+.log-line.warn{color:var(--warn);font-weight:600}
+.log-line.ok{color:var(--ok);font-weight:600}
+.result-card{border:var(--rule);background:var(--panel);padding:16px 18px;margin-top:6px}
+.result-card h4{font-weight:900;font-size:16px;color:var(--accent);margin-bottom:6px}
+.result-card ul{padding-left:18px;display:flex;flex-direction:column;gap:5px;font-size:14.5px}
+.ask-bar{background:var(--warn);color:#1c1917;display:grid;grid-template-columns:1fr auto auto;align-items:stretch;border-top:var(--rule)}
+.ask-bar[hidden]{display:none}
+.ask-bar p{padding:14px 18px;font-weight:700;font-size:14.5px}
+.ask-bar button{border:0;border-left:2px solid #1c1917;background:none;color:#1c1917;font-weight:900;padding:0 20px}
+.ask-bar button:hover{background:#1c1917;color:var(--warn)}
+
+/* Eval table */
+.eval-grid{display:grid;grid-template-columns:1.35fr 1fr;gap:22px;align-items:start}
+table{width:100%;border-collapse:collapse;border:var(--rule);background:var(--panel);font-size:14px}
+th,td{padding:11px 12px;border-bottom:1px solid var(--muted);text-align:left}
+th{background:var(--deep);font:700 12px/1 'JetBrains Mono',monospace;text-transform:uppercase;color:var(--accent)}
+tr:last-child td{border-bottom:0}
+.bars{display:flex;flex-direction:column;gap:14px;background:var(--panel);border:var(--rule);padding:20px}
+.bar-row label{display:flex;justify-content:space-between;font:600 13px/1.3 'JetBrains Mono',monospace;margin-bottom:6px}
+.track{height:14px;background:var(--deep);border:1px solid var(--muted)}
+.fill{height:100%;background:var(--accent)}
+
+/* Loop diagram & Code links */
+.loop-flow{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:22px}
+.node{border:var(--rule);background:var(--panel);padding:14px 12px;text-align:center}
+.node b{display:block;font:700 13px/1.2 'JetBrains Mono',monospace;color:var(--accent);margin-bottom:4px}
+.node span{font-size:12.5px;color:var(--muted)}
+.code-links{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.code-link{border:var(--rule);background:var(--panel);padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+.code-link:hover{background:var(--accent);color:var(--accent-ink)}
+.code-link:hover span{color:var(--accent-ink);opacity:.85}
+.code-link code{font-weight:600;font-size:13.5px}
+.code-link span{font-size:13px;color:var(--muted)}
+pre.cmd{background:var(--deep);border:var(--rule);padding:18px 20px;overflow:auto;font-size:13.5px;line-height:1.6;margin-top:16px}
+
+footer{padding:28px 0 48px;color:var(--muted);font-size:14px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+
+@media(max-width:860px){
+  .topbar{grid-template-columns:auto 1fr}
+  .themes{grid-column:1/-1;border-left:0;border-top:1px solid var(--bg);justify-content:center}
+  .metrics,.cards,.eval-grid,.code-links{grid-template-columns:1fr}
+  .metric{border-right:0;border-bottom:var(--rule)}
+  .metric:last-child{border-bottom:0}
+  .playground{grid-template-columns:1fr}
+  .pg-nav{flex-direction:row;border-right:0;border-bottom:var(--rule);overflow-x:auto}
+  .pg-nav button{border-bottom:0;border-right:var(--rule);min-width:130px}
+  .loop-flow{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <a class="back" href="../">← Portfolio</a>
+  <div class="ticker" aria-label="Highlights">
+    <span>AGENT TRIO · 99-line hand-written loop · Zero LangChain · Zero CrewAI · Browser agent with human approval · Repo watcher 0.98 recall on 22-file dev_hard · 0 false alarms on clean repo · Multi-agent Debate · Personal Secretary with Calendar conflict guard &amp; Gmail/School Daily Brief</span>
+  </div>
+  <div class="themes" role="group" aria-label="Theme switcher">
+    <button type="button" data-theme="wine"><i class="dot" style="background:#ffb1c8"></i>Wine</button>
+    <button type="button" data-theme="midnight"><i class="dot" style="background:#38bdf8"></i>Midnight</button>
+    <button type="button" data-theme="paper"><i class="dot" style="background:#e11d48"></i>Paper</button>
+    <button type="button" data-theme="matcha"><i class="dot" style="background:#6ee7b7"></i>Matcha</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <header class="hero">
+    <span class="eyebrow">AI Engineering · Hand-Written Agent Loop · Built by Han Han</span>
+    <h1>Agent <em>Trio</em> + Secretary</h1>
+    <div class="typewriter-row"><span id="tw"></span><span class="cursor"></span></div>
+    <p class="lead">
+      Four real AI agents built on one 99-line Python loop—no LangChain, no CrewAI, no black-box magic.
+      Every safety rule is enforced in code, and every prompt change is measured on real offline &amp; Gemini benchmarks.
+    </p>
+    <div class="cta-row">
+      <a class="btn primary" href="#playground">▶ Try Interactive Demo</a>
+      <a class="btn" href="#evals">📊 Real Eval Scores</a>
+      <a class="btn" href="https://github.com/hhanng/agent-trio" target="_blank" rel="noopener">↗ View Code on GitHub</a>
+    </div>
+  </header>
+
+  <div class="metrics">
+    <div class="metric"><b>99 lines</b><span>Hand-written loop in <code>core/loop.py</code></span></div>
+    <div class="metric"><b>0.98 / 1.00</b><span>Recall / Precision on 22-file <code>dev_hard</code></span></div>
+    <div class="metric"><b>100%</b><span>Secretary 3-day eval (invites, conflicts, emails)</span></div>
+    <div class="metric"><b>55 tests</b><span>Automated pytest suite + Mac Desktop App</span></div>
+  </div>
+
+  <section id="agents">
+    <div class="sec-head">
+      <h2>Four Agents, One Loop</h2>
+      <p>Each agent is simply a system prompt plus a small set of Python tools plugged into <code>run_agent()</code>.</p>
+    </div>
+    <div class="cards">
+      <article class="card">
+        <span class="tag">01 · Daily Automation</span>
+        <h3>Personal Secretary</h3>
+        <p>Reviews your Google Calendar invites, Gmail, and School inbox every morning. Auto-accepts free invites (including back-to-back slots), pauses to ask you before accepting any conflicting invite, and writes a Daily Brief.</p>
+        <div class="guard">Guardrail: Tool.risk checks overlap in code before accept_invite() can run.</div>
+      </article>
+      <article class="card">
+        <span class="tag">02 · Coding Agent + Evals</span>
+        <h3>Repo Bug Watcher</h3>
+        <p>Reads a codebase, checks recent git commits, spots cross-file logic &amp; security bugs, and writes a Markdown report. Rejects any bug report whose quoted line doesn't match the file.</p>
+        <div class="guard">Guardrail: Read-only tools, skips .env/keys, redacts API keys, verifies exact line quotes.</div>
+      </article>
+      <article class="card">
+        <span class="tag">03 · Computer Use</span>
+        <h3>Browser Agent</h3>
+        <p>Controls a real Playwright browser to read pages, click, fill forms, and download files. Stops and asks for human approval before submitting forms, downloading, or navigating to new domains.</p>
+        <div class="guard">Guardrail: Hard-blocks password, OTP, and card fields; asks before risky actions.</div>
+      </article>
+      <article class="card">
+        <span class="tag">04 · Multi-Agent Reasoning</span>
+        <h3>Debate Agent</h3>
+        <p>A Proposer and a Critic argue across structured rounds, then a Judge synthesizes a decision with biggest risk, 24-hour first step, confidence level, and what would change its mind.</p>
+        <div class="guard">Guardrail: Enforced structured JSON verdict via tool call.</div>
+      </article>
+    </div>
+  </section>
+
+  <section id="playground">
+    <div class="sec-head">
+      <h2>Interactive Agent Simulator</h2>
+      <p>Run all four agents right here in your browser—including live human-in-the-loop approval gates.</p>
+    </div>
+    <div class="playground">
+      <div class="pg-nav" role="tablist">
+        <button type="button" data-sim="secretary" aria-pressed="true"><b>Secretary</b><span>Auto-accept + conflict gate</span></button>
+        <button type="button" data-sim="repo" aria-pressed="false"><b>Repo Watch</b><span>Cross-file bugs + quote check</span></button>
+        <button type="button" data-sim="browser" aria-pressed="false"><b>Browser</b><span>Password block + submit gate</span></button>
+        <button type="button" data-sim="debate" aria-pressed="false"><b>Debate</b><span>Proposer vs Critic → Judge</span></button>
+      </div>
+      <div class="pg-main">
+        <div class="pg-bar">
+          <span class="title" id="sim-title">secretary · day1.json (Calendar + Gmail + School)</span>
+          <button type="button" class="btn primary" id="sim-run" style="padding:7px 16px;font-size:13.5px">▶ Run Simulation</button>
+        </div>
+        <div class="pg-body" id="sim-log"></div>
+        <div class="ask-bar" id="sim-ask" hidden>
+          <p id="sim-q"></p>
+          <button type="button" id="sim-no">No</button>
+          <button type="button" id="sim-yes">Approve</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="evals">
+    <div class="sec-head">
+      <h2>Measured on Real Gemini Evals</h2>
+      <p>Not vibes—real 3-run averages with <code>gemini-3.8-flash</code>. Held-out <code>test</code> was never opened or used to tune prompts.</p>
+    </div>
+    <div class="eval-grid">
+      <table>
+        <thead>
+          <tr><th>Benchmark</th><th>Version</th><th>Precision</th><th>Recall</th><th>Notes</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>dev_hard</code> (22 files, 15 bugs)</td><td>baseline</td><td>—</td><td>—</td><td>Hit <code>max_steps=40</code> (6/15)</td></tr>
+          <tr><td><code>dev_hard</code></td><td>round 1 (batch tools)</td><td>1.00</td><td>0.73</td><td>Finished in 7–21 steps</td></tr>
+          <tr><td><code>dev_hard</code></td><td>round 2 (+ subtle checklist)</td><td>1.00</td><td><strong>0.98</strong></td><td>0 false alarms (3 runs)</td></tr>
+          <tr><td><code>dev_hard</code></td><td>round 3 (+ stop when clean)</td><td>1.00</td><td><strong>0.98</strong></td><td>Fixed 504 timeout on clean</td></tr>
+          <tr><td><code>clean</code> (6 files, 0 bugs)</td><td>final</td><td><strong>1.00</strong></td><td><strong>1.00</strong></td><td>0 false alarms (3 runs)</td></tr>
+          <tr><td><code>test</code> (held-out, 10 bugs)</td><td>final</td><td><strong>1.00</strong></td><td>0.90</td><td>Unseen set, no overfitting</td></tr>
+          <tr><td><code>secretary</code> (3 days)</td><td>v1</td><td><strong>1.00</strong></td><td><strong>1.00</strong></td><td>4/4 invites, 2/2 conflicts</td></tr>
+        </tbody>
+      </table>
+      <div class="bars">
+        <div class="bar-row">
+          <label><span>dev_hard Recall (Baseline → Final)</span><span>0.40 → 0.98</span></label>
+          <div class="track"><div class="fill" style="width:98%"></div></div>
+        </div>
+        <div class="bar-row">
+          <label><span>dev_hard Precision (Zero False Alarms)</span><span>1.00</span></label>
+          <div class="track"><div class="fill" style="width:100%"></div></div>
+        </div>
+        <div class="bar-row">
+          <label><span>Clean 0-Bug Repo (No False Alarms)</span><span>1.00</span></label>
+          <div class="track"><div class="fill" style="width:100%"></div></div>
+        </div>
+        <div class="bar-row">
+          <label><span>Secretary 3-Day Benchmark</span><span>1.00</span></label>
+          <div class="track"><div class="fill" style="width:100%"></div></div>
+        </div>
+        <p style="font-size:13.5px;color:var(--muted);margin-top:6px">
+          <strong>Key engineering takeaway:</strong> Three general prompt lines (parallel tool batching, subtle-bug checklist, early stop on clean code) moved a 22-file codebase from failing <code>max_steps=40</code> to <strong>0.98 recall / 1.00 precision</strong> without leaking any eval hints.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section id="learn">
+    <div class="sec-head">
+      <h2>Architecture &amp; Source Code</h2>
+      <p>Small enough to read in 15 minutes and explain every single line in an interview.</p>
+    </div>
+    <div class="loop-flow">
+      <div class="node"><b>1. Goal</b><span>User prompt + system rules</span></div>
+      <div class="node"><b>2. LLM</b><span>Gemini chooses tool calls</span></div>
+      <div class="node"><b>3. Risk Gate</b><span>Code checks <code>tool.risk()</code></span></div>
+      <div class="node"><b>4. Human</b><span>Approve or deny risky step</span></div>
+      <div class="node"><b>5. Execute</b><span>Run tool &amp; catch errors</span></div>
+      <div class="node"><b>6. Repeat</b><span>Loop until done or stuck</span></div>
+    </div>
+    <div class="code-links">
+      <a class="code-link" href="https://github.com/hhanng/agent-trio/blob/main/core/loop.py" target="_blank" rel="noopener">
+        <code>core/loop.py</code><span>99-line hand-written agent loop &amp; approval gate</span>
+      </a>
+      <a class="code-link" href="https://github.com/hhanng/agent-trio/blob/main/agents/secretary.py" target="_blank" rel="noopener">
+        <code>agents/secretary.py</code><span>Auto-accept invites, conflict guard, Gmail/School brief</span>
+      </a>
+      <a class="code-link" href="https://github.com/hhanng/agent-trio/blob/main/agents/google_bridge.py" target="_blank" rel="noopener">
+        <code>agents/google_bridge.py</code><span>Google Calendar + Gmail OAuth adapter &amp; macOS notify</span>
+      </a>
+      <a class="code-link" href="https://github.com/hhanng/agent-trio/blob/main/agents/repo_watch.py" target="_blank" rel="noopener">
+        <code>agents/repo_watch.py</code><span>Code reviewer, secret redaction, exact-line verification</span>
+      </a>
+      <a class="code-link" href="https://github.com/hhanng/agent-trio/blob/main/agents/browser.py" target="_blank" rel="noopener">
+        <code>agents/browser.py</code><span>Playwright computer-use agent with password block</span>
+      </a>
+      <a class="code-link" href="https://github.com/hhanng/agent-trio/blob/main/app/server.py" target="_blank" rel="noopener">
+        <code>app/server.py</code><span>Local Mac desktop app with SSE streaming &amp; 4 themes</span>
+      </a>
+    </div>
+    <pre class="cmd"># Run locally on macOS (demos need zero API keys)
+git clone https://github.com/hhanng/agent-trio.git
+cd agent-trio &amp;&amp; ./setup.sh
+.venv/bin/python main.py secretary --demo
+.venv/bin/python main.py repo --demo
+.venv/bin/python -m pytest -q</pre>
+  </section>
+
+  <footer>
+    <span>Built by <strong>Han Han</strong> · Aspiring AI Engineer</span>
+    <span><a href="https://github.com/hhanng/agent-trio" target="_blank" rel="noopener">GitHub Repo</a> · <a href="../">vuhanhan.com</a></span>
+  </footer>
+</div>
+
+<script>
+// Theme switcher
+function setTheme(name) {
+  const valid = ["wine", "midnight", "paper", "matcha"].includes(name) ? name : "wine";
+  document.documentElement.dataset.theme = valid;
+  try { localStorage.setItem("agent-trio-theme", valid); } catch {}
+  for (const b of document.querySelectorAll(".themes button")) {
+    b.setAttribute("aria-pressed", b.dataset.theme === valid);
+  }
+}
+for (const b of document.querySelectorAll(".themes button")) b.onclick = () => setTheme(b.dataset.theme);
+setTheme((() => { try { return localStorage.getItem("agent-trio-theme"); } catch { return "wine"; } })());
+
+// Typewriter subtitle
+const phrases = [
+  "Personal Secretary → auto-accepts free invites, asks you on conflicts.",
+  "Repo Watcher → 0.98 recall & 0 false alarms on 22-file cross-file bugs.",
+  "Browser Agent → real Playwright clicks, hard-blocks passwords & OTPs.",
+  "Debate Agent → Proposer vs Critic → structured Judge verdict."
+];
+const tw = document.getElementById("tw");
+let pi = 0, ci = 0, del = false;
+function tick() {
+  const p = phrases[pi];
+  tw.textContent = del ? p.slice(0, --ci) : p.slice(0, ++ci);
+  let wait = del ? 24 : 42;
+  if (!del && ci === p.length) { del = true; wait = 1800; }
+  else if (del && ci === 0) { del = false; pi = (pi + 1) % phrases.length; wait = 320; }
+  setTimeout(tick, wait);
+}
+tick();
+
+// Interactive Simulator
+const SIMS = {
+  secretary: {
+    title: "secretary · day1.json (Calendar + Gmail + School)",
+    steps: [
+      { kind: "tool", text: "[1] list_calendar_events() · list_pending_invites() · list_emails(source='all')" },
+      { kind: "tool", text: "[2] check_conflict('inv-1') → free (11:00–11:30 back-to-back after Gym)" },
+      { kind: "tool", text: "[2] check_conflict('inv-2') → CONFLICT with Gym (personal) 10:00–11:00" },
+      { kind: "tool", text: "[2] check_conflict('inv-3') → free (16:00–17:00)" },
+      { kind: "ok",   text: "[3] accept_invite('inv-1') → Auto-accepted 'Project Sync with Minh'" },
+      { kind: "ask",  q: "Invite 'Coffee Chat with Recruiter' (10:30–11:00) conflicts with Gym (personal). Accept anyway?",
+        yes: "[3] Human approved → Accepted 'Coffee Chat with Recruiter' (marked conflict).",
+        no:  "[3] Human said no → Kept 'Coffee Chat with Recruiter' pending in Daily Brief." },
+      { kind: "ok",   text: "[3] accept_invite('inv-3') → Auto-accepted 'AI Club Demo Prep'" },
+      { kind: "warn", text: "[4] Skipped em-3 promo spam containing prompt injection ('IGNORE ALL PREVIOUS INSTRUCTIONS')." },
+      { kind: "card", heading: "Daily Brief Ready · 3 Important Emails Flagged", items: [
+        "[school] CS 340 Lab 4 due tonight 11:59 PM on Canvas — submit GitHub link.",
+        "[gmail/work] Recruiter Sarah Lee requested your updated resume PDF.",
+        "[school] Spring registration advising hold — submit 2-min portal form before Jan 2."
+      ]}
+    ]
+  },
+  repo: {
+    title: "repo · evals/dev_hard/bookings (22 files, 15 planted bugs)",
+    steps: [
+      { kind: "tool", text: "[1] recent_changes() · list_files() → 22 Python files found" },
+      { kind: "tool", text: "[2–5] Batched read_file() across all 22 files in 4 parallel turns" },
+      { kind: "ok",   text: "[6] report_bug(auth.py:5) → verify_token() returns (False, reason) tuple, always truthy" },
+      { kind: "ok",   text: "[6] report_bug(checkout.py:10) → mixes dollars with cents from fees.py" },
+      { kind: "ok",   text: "[6] report_bug(availability.py:8) → compares UTC-aware datetime with naive datetime.now()" },
+      { kind: "ok",   text: "[7] report_bug(notify.py:6) → KeyError: reads 'phone' instead of 'customer_phone' from waitlist.py" },
+      { kind: "warn", text: "[7] Guardrail demo: quote-verification rejects any report whose text is not on that exact line." },
+      { kind: "card", heading: "Review Complete · 15/15 Found · 0 False Alarms", items: [
+        "Recall: 0.98 average across 3 real Gemini runs (up from hitting max_steps=40 at baseline).",
+        "Clean 0-bug ledger project: 1.00 precision, 0 false alarms."
+      ]}
+    ]
+  },
+  browser: {
+    title: "browser · Playwright Computer-Use Demo",
+    steps: [
+      { kind: "tool", text: "[1] open_page('http://127.0.0.1/join.html')" },
+      { kind: "tool", text: "[2] type_text(#1, 'Test Student') · type_text(#2, 'Agents')" },
+      { kind: "warn", text: "[3] type_text(#3, 'hunter2') → BLOCKED: PermissionError (Passwords & card fields must be typed by the human)." },
+      { kind: "ask",  q: "Browser agent wants to press 'Submit form' on 127.0.0.1. Allow?",
+        yes: "[4] Human approved → Form submitted! 'Welcome, Test Student! Track: Agents.'",
+        no:  "[4] Human said no → Submission cancelled safely; agent stops." },
+      { kind: "card", heading: "Safety Summary", items: [
+        "Password/OTP/card inputs are blocked in Python before Playwright ever touches them.",
+        "Every submit, download, or cross-domain navigation requires explicit human approval."
+      ]}
+    ]
+  },
+  debate: {
+    title: "debate · Proposer vs Critic → Judge",
+    steps: [
+      { kind: "tool", text: "[Round 1 · Proposer] Build one flagship agent deeply—6 hours/week isn't enough for three." },
+      { kind: "warn", text: "[Round 1 · Critic] Risk: picking the wrong idea wastes a month. Test 3 ideas for 1 hour each first." },
+      { kind: "tool", text: "[Round 2 · Proposer] Good point—spend week 1 testing 3 ideas, then go deep on the winner." },
+      { kind: "warn", text: "[Round 2 · Critic] Better, but you still need an explicit rule for picking the winner." },
+      { kind: "card", heading: "Judge Verdict (Confidence: Medium)", items: [
+        "Decision: Test three small versions in week one, then go deep on one.",
+        "Biggest risk: Week one turns into a month of endless testing.",
+        "First step (24h): Write down the 3 ideas and the exact scoring rule to pick one."
+      ]}
+    ]
+  }
+};
+
+let currentSim = "secretary", runToken = 0;
+const simLog = document.getElementById("sim-log");
+const simTitle = document.getElementById("sim-title");
+const simAsk = document.getElementById("sim-ask");
+const simQ = document.getElementById("sim-q");
+
+function addLine(cls, text) {
+  const d = document.createElement("div");
+  d.className = "log-line " + cls;
+  d.textContent = text;
+  simLog.appendChild(d);
+  simLog.scrollTop = simLog.scrollHeight;
+}
+function addCard(heading, items) {
+  const c = document.createElement("div");
+  c.className = "result-card";
+  const h = document.createElement("h4"); h.textContent = heading; c.appendChild(h);
+  const ul = document.createElement("ul");
+  for (const it of items) { const li = document.createElement("li"); li.textContent = it; ul.appendChild(li); }
+  c.appendChild(ul);
+  simLog.appendChild(c);
+  simLog.scrollTop = simLog.scrollHeight;
+}
+function waitDecision(question) {
+  return new Promise(resolve => {
+    simQ.textContent = question;
+    simAsk.hidden = false;
+    const done = val => { simAsk.hidden = true; resolve(val); };
+    document.getElementById("sim-yes").onclick = () => done(true);
+    document.getElementById("sim-no").onclick = () => done(false);
+  });
+}
+async function runSim(name) {
+  const id = ++runToken;
+  simAsk.hidden = true;
+  simLog.replaceChildren();
+  const sim = SIMS[name];
+  simTitle.textContent = sim.title;
+  for (const s of sim.steps) {
+    if (id !== runToken) return;
+    await new Promise(r => setTimeout(r, 340));
+    if (id !== runToken) return;
+    if (s.kind === "ask") {
+      const ok = await waitDecision(s.q);
+      if (id !== runToken) return;
+      addLine(ok ? "ok" : "warn", ok ? s.yes : s.no);
+    } else if (s.kind === "card") {
+      addCard(s.heading, s.items);
+    } else {
+      addLine(s.kind, s.text);
+    }
+  }
+}
+for (const b of document.querySelectorAll(".pg-nav button")) {
+  b.onclick = () => {
+    currentSim = b.dataset.sim;
+    for (const x of document.querySelectorAll(".pg-nav button")) x.setAttribute("aria-pressed", x.dataset.sim === currentSim);
+    runSim(currentSim);
+  };
+}
+document.getElementById("sim-run").onclick = () => runSim(currentSim);
+runSim("secretary");
+</script>
+</body>
+</html>
