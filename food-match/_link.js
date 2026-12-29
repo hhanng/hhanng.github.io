@@ -7,7 +7,7 @@
 
   // Keep both strict, so a junk link can never reach the app or put odd text on the page.
   var code = (new URLSearchParams(location.search).get('c') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
-  var name = (new URLSearchParams(location.hash.slice(1)).get('n') || '').replace(/[^\p{L}\p{M}' -]/gu, '').trim().slice(0, 24);
+  var name = (new URLSearchParams(location.hash.slice(1)).get('n') || '').replace(/[^\p{L}\p{M}\p{N}.'’ -]/gu, '').trim().slice(0, 24);
 
   if (!code) {
     $('head').textContent = 'This link is missing a piece';
