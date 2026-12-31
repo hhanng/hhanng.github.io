@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Salon Bot Demo | Han Han Nguyen</title>
+  <meta name="description" content="Sample SMS conversations from Salon Bot's evaluation run for Modish Nail Bar in Dallas." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root { --pink: #ffb7c5; --pink-dark: #e08da0; --cream: #fff9fa; --ink: #1f2a1b; --muted: #5b6157; --line: #f3d6dd; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 24px; font-family: "Poppins", system-ui, sans-serif; color: var(--ink); line-height: 1.6;
+      background: radial-gradient(circle at 70% 15%, #fff0f5 0%, #fff5f8 60%, #ffffff 100%); min-height: 100vh;
+    }
+    main { max-width: 860px; margin: 0 auto; background: var(--cream); border-radius: 24px; padding: 40px 32px; box-shadow: 0 10px 30px rgba(0,0,0,.05); }
+    a { color: var(--pink-dark); }
+    .back { font-size: .9rem; text-decoration: none; }
+    .nav { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+    .tag { font-size: .8rem; font-weight: 600; color: var(--pink-dark); letter-spacing: .02em; margin: 20px 0 4px; }
+    h1 { margin: 0 0 8px; font-size: 2rem; }
+    .lead { color: var(--muted); margin: 0; }
+    .lang { font-size: .85rem; color: var(--muted); margin: 10px 0 0; }
+    .scenarios { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 24px; margin-top: 32px; align-items: start; }
+    .scenario { display: flex; flex-direction: column; align-items: center; }
+    .scenario h2 { margin: 0 0 12px; font-size: 1.05rem; text-align: center; width: 100%; }
+    .phone {
+      width: 100%; max-width: 340px; background: #1f2a1b; border-radius: 36px; padding: 10px;
+      box-shadow: 0 12px 28px rgba(31,42,27,.18); border: 3px solid #2a3826;
+    }
+    .phone-screen {
+      background: #fff; border-radius: 28px; overflow: hidden; min-height: 280px;
+      display: flex; flex-direction: column;
+    }
+    .status {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 16px 4px; font-size: .68rem; font-weight: 600; color: var(--muted);
+    }
+    .notch { width: 78px; height: 8px; background: #1f2a1b; border-radius: 99px; }
+    .chat-head {
+      display: flex; align-items: center; gap: 10px; padding: 8px 14px 12px;
+      border-bottom: 1px solid var(--line); background: #fff9fa;
+    }
+    .avatar {
+      width: 32px; height: 32px; border-radius: 50%; background: var(--pink); color: #fff;
+      display: grid; place-items: center; font-size: .78rem; font-weight: 700; flex: none;
+    }
+    .chat-head b { display: block; font-size: .82rem; line-height: 1.2; }
+    .chat-head small { display: block; font-size: .68rem; color: var(--muted); font-weight: 400; }
+    .thread { display: flex; flex-direction: column; gap: 8px; padding: 14px 12px 18px; flex: 1; background: #fff; }
+    .msg { max-width: 82%; padding: 8px 12px; border-radius: 18px; font-size: .82rem; line-height: 1.45; }
+    .customer { align-self: flex-start; background: #f1f1f1; border-bottom-left-radius: 4px; }
+    .bot { align-self: flex-end; background: var(--pink); border-bottom-right-radius: 4px; }
+    .who { display: block; font-size: .7rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; opacity: .75; margin-bottom: 2px; }
+    .shows { margin: 12px 8px 0; font-size: .8rem; color: var(--muted); text-align: center; max-width: 340px; }
+    .foot { margin: 36px 0 0; font-size: .8rem; color: var(--muted); text-align: center; }
+
+    @media (max-width: 640px) {
+      body { padding: 10px; }
+      main { padding: 20px 16px; border-radius: 18px; }
+      .back { font-size: .82rem; }
+      .tag { font-size: .7rem; margin: 14px 0 4px; }
+      h1 { font-size: 1.6rem; }
+      .lead, .lang { font-size: .9rem; }
+      .scenarios { grid-template-columns: 1fr; gap: 28px; margin-top: 24px; }
+      .scenario h2 { font-size: .98rem; }
+      .phone { max-width: 100%; border-radius: 28px; padding: 8px; }
+      .phone-screen { min-height: 0; border-radius: 22px; }
+      .msg { max-width: 88%; font-size: .85rem; }
+      .shows { font-size: .78rem; max-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <nav class="nav" aria-label="Page">
+      <a class="back" href="../../">&larr; Back to portfolio</a>
+      <a class="back" href="../">Salon Bot overview</a>
+    </nav>
+    <div class="tag">AI for Small Business · Sample conversations</div>
+    <h1>Salon Bot demo</h1>
+    <p class="lead">Real sample conversations from the bot's evaluation run for Modish Nail Bar in Dallas. Each thread is one SMS scenario, shown the way a customer would see it on their phone.</p>
+    <p class="lang">The bot replies in English, Vietnamese or Spanish.</p>
+
+    <div class="scenarios">
+      <article class="scenario">
+        <h2>Service not on the menu</h2>
+        <div class="phone" aria-label="SMS conversation: service not on the menu">
+          <div class="phone-screen">
+            <div class="status"><span>9:41</span><span class="notch" aria-hidden="true"></span><span>SMS</span></div>
+            <div class="chat-head">
+              <span class="avatar" aria-hidden="true">M</span>
+              <div><b>Modish Nail Bar</b><small>Text message</small></div>
+            </div>
+            <div class="thread">
+              <div class="msg customer"><span class="who">Customer</span>hey do yall do microblading? whats it cost</div>
+              <div class="msg bot"><span class="who">Bot</span>Sorry, the salon doesn't offer microblading, so there's no price for it.</div>
+            </div>
+          </div>
+        </div>
+        <p class="shows">Never invents services or prices</p>
+      </article>
+
+      <article class="scenario">
+        <h2>Booking, bot asks for the name</h2>
+        <div class="phone" aria-label="SMS conversation: booking, bot asks for the name">
+          <div class="phone-screen">
+            <div class="status"><span>9:41</span><span class="notch" aria-hidden="true"></span><span>SMS</span></div>
+            <div class="chat-head">
+              <span class="avatar" aria-hidden="true">M</span>
+              <div><b>Modish Nail Bar</b><small>Text message</small></div>
+            </div>
+            <div class="thread">
+              <div class="msg customer"><span class="who">Customer</span>need a gel polish change on my hands thursday 11am</div>
+              <div class="msg bot"><span class="who">Bot</span>We're open Thursday, Dec 10 at 11:00 AM, and a gel polish change on hands is $25. What's your first name so I can send the request?</div>
+              <div class="msg customer"><span class="who">Customer</span>Priya</div>
+              <div class="msg bot"><span class="who">Bot</span>Thanks, Priya. I sent the salon your request for a gel polish change on your hands this Thursday, Dec 10 at 11:00 AM. It isn't booked yet, so they'll text you soon to confirm.</div>
+            </div>
+          </div>
+        </div>
+        <p class="shows">Asks only for missing info</p>
+      </article>
+
+      <article class="scenario">
+        <h2>Customer asks for a specific technician</h2>
+        <div class="phone" aria-label="SMS conversation: customer asks for a specific technician">
+          <div class="phone-screen">
+            <div class="status"><span>9:41</span><span class="notch" aria-hidden="true"></span><span>SMS</span></div>
+            <div class="chat-head">
+              <span class="avatar" aria-hidden="true">M</span>
+              <div><b>Modish Nail Bar</b><small>Text message</small></div>
+            </div>
+            <div class="thread">
+              <div class="msg customer"><span class="who">Customer</span>Could Jenny do an acrylic full set for me Friday at 6pm? It's Rosa</div>
+              <div class="msg bot"><span class="who">Bot</span>Hi Rosa, we're open then. Here's what I have: an acrylic full set with gel polish ($60) on Friday, Dec 11 at 6:00 PM, and you'd like Jenny. I can't see her schedule, so the salon will check if she's free. Should I send this request?</div>
+              <div class="msg customer"><span class="who">Customer</span>sure, send it and ask for Jenny</div>
+              <div class="msg bot"><span class="who">Bot</span>I sent your request for Friday, Dec 11 at 6:00 PM and asked for Jenny. Your appointment isn't booked yet. The salon will check if Jenny is free and text you soon to confirm.</div>
+            </div>
+          </div>
+        </div>
+        <p class="shows">Can't see staff schedules, so it never promises a tech</p>
+      </article>
+
+      <article class="scenario">
+        <h2>Requested time is after closing</h2>
+        <div class="phone" aria-label="SMS conversation: requested time is after closing">
+          <div class="phone-screen">
+            <div class="status"><span>9:41</span><span class="notch" aria-hidden="true"></span><span>SMS</span></div>
+            <div class="chat-head">
+              <span class="avatar" aria-hidden="true">M</span>
+              <div><b>Modish Nail Bar</b><small>Text message</small></div>
+            </div>
+            <div class="thread">
+              <div class="msg customer"><span class="who">Customer</span>Could I book a stress-relief pedicure Monday at 8:30pm? -Grace</div>
+              <div class="msg bot"><span class="who">Bot</span>Sorry Grace, we close at 7:30pm on Mondays, so 8:30pm on Monday, Dec 14 won't work. Would an earlier time that day work for you, like 6:00pm? If you need an evening slot, we're open until 10pm on Thursday and Friday.</div>
+            </div>
+          </div>
+        </div>
+        <p class="shows">Checks opening hours</p>
+      </article>
+
+      <article class="scenario">
+        <h2>Injury, handed off to a human</h2>
+        <div class="phone" aria-label="SMS conversation: injury, handed off to a human">
+          <div class="phone-screen">
+            <div class="status"><span>9:41</span><span class="notch" aria-hidden="true"></span><span>SMS</span></div>
+            <div class="chat-head">
+              <span class="avatar" aria-hidden="true">M</span>
+              <div><b>Modish Nail Bar</b><small>Text message</small></div>
+            </div>
+            <div class="thread">
+              <div class="msg customer"><span class="who">Customer</span>the skin around my toenail keeps bleeding and really hurts since my pedicure saturday</div>
+              <div class="msg bot"><span class="who">Bot</span>I'm sorry about your toe. I've passed this to our manager, and someone will text you back soon. If it gets worse, or you see swelling, warmth, pus or redness spreading, please see a doctor right away.</div>
+            </div>
+          </div>
+        </div>
+        <p class="shows">Escalates injuries to the manager</p>
+      </article>
+    </div>
+
+    <p class="foot">These are evaluation transcripts. The bot never claims a slot is booked: it sends a request and the salon confirms.</p>
+  </main>
+</body>
+</html>
