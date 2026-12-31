@@ -1,0 +1,895 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Apple Life MCP — Unified Local macOS Apple Ecosystem MCP | Han Han Nguyen</title>
+  <meta name="description" content="A 100% local macOS MCP server (42 tools) unifying Calendar, Reminders, Notes, Mail, Contacts, Safari, Spotlight, Music, Maps, Photos, Voice Memos, and Shortcuts with prompt-injection boundaries and SQLite audit logging." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --pink: #ffb7c5;
+      --pink-dark: #e08da0;
+      --pink-soft: #fff0f5;
+      --cream: #fff9fa;
+      --card: #ffffff;
+      --ink: #1f2a1b;
+      --muted: #5f685c;
+      --border: #f5d6df;
+      --ok-bg: #eefbf3;
+      --ok-ink: #1e6b3c;
+      --ok-border: #b7ebcb;
+      --shadow: 0 8px 28px rgba(224, 141, 160, 0.12);
+    }
+
+    * { box-sizing: border-box; margin: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: "Poppins", system-ui, sans-serif;
+      color: var(--ink);
+      background: radial-gradient(circle at 70% 15%, #fff0f5 0%, #fff5f8 60%, #ffffff 100%);
+      padding: 24px 16px 56px;
+      line-height: 1.65;
+    }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; cursor: pointer; }
+    code, pre { font-family: "JetBrains Mono", ui-monospace, monospace; }
+
+    .container {
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      background: var(--cream);
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      box-shadow: var(--shadow);
+      padding: 32px 36px 40px;
+    }
+
+    /* Top Nav */
+    .nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 28px;
+    }
+    .back-link {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--pink-dark);
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--pink-soft);
+      transition: background .2s ease;
+    }
+    .back-link:hover { background: var(--pink); color: var(--ink); }
+    .nav-links { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      border: 1.5px solid var(--border);
+      background: var(--card);
+      color: var(--ink);
+      transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
+    }
+    .btn.primary {
+      background: linear-gradient(135deg, var(--pink), var(--pink-dark));
+      border-color: transparent;
+      color: #ffffff;
+      box-shadow: 0 6px 18px rgba(224, 141, 160, 0.35);
+    }
+    .btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(224, 141, 160, 0.22); }
+
+    /* Hero */
+    .hero { padding: 8px 0 32px; border-bottom: 1px solid var(--border); }
+    .pill-tag {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--pink-dark);
+      background: var(--pink-soft);
+      padding: 5px 14px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+    .hero h1 {
+      font-size: clamp(2rem, 4.5vw, 2.9rem);
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      margin-bottom: 12px;
+    }
+    .hero p.lead {
+      font-size: 1.04rem;
+      color: var(--muted);
+      max-width: 64ch;
+      margin-bottom: 20px;
+    }
+    .cta-row { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 22px; }
+    .highlights {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .chip {
+      font-size: 0.8rem;
+      font-weight: 500;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 13px;
+      color: var(--ink);
+    }
+    .chip b { color: var(--pink-dark); }
+
+    section { padding: 34px 0; border-bottom: 1px solid var(--border); }
+    section:last-of-type { border-bottom: 0; padding-bottom: 10px; }
+    h2 {
+      font-size: 1.45rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      letter-spacing: -0.015em;
+    }
+    .sub {
+      color: var(--muted);
+      font-size: 0.94rem;
+      margin-bottom: 20px;
+      max-width: 66ch;
+    }
+
+    /* Animated Left-to-Right Beam Hero Card */
+    .beam-stage {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 26px 24px;
+      margin-bottom: 20px;
+      box-shadow: 0 6px 22px rgba(224, 141, 160, 0.1);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .beam-node {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      min-width: 155px;
+      gap: 8px;
+    }
+    .node-icon {
+      position: relative;
+      width: 68px;
+      height: 68px;
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--cream);
+      border: 1.5px solid var(--border);
+      box-shadow: 0 6px 16px rgba(224, 141, 160, 0.15);
+    }
+    .node-icon.ai-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+      padding: 9px;
+      background: #ffffff;
+    }
+    .ai-mini {
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: #fff;
+    }
+    .node-icon.hub {
+      background: linear-gradient(145deg, #2a2433, #181420);
+      border-color: var(--pink-dark);
+      color: #fff;
+      font-size: 1.5rem;
+    }
+    .node-icon.apple {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+      padding: 9px;
+      background: linear-gradient(145deg, #fff5f8, #ffffff);
+      border-color: var(--pink);
+    }
+    .app-mini {
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: #fff;
+    }
+    .badge-local {
+      position: absolute;
+      right: -12px;
+      bottom: -6px;
+      background: #22c55e;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 2.5px solid #ffffff;
+    }
+    .beam-node b { font-size: 0.94rem; }
+    .beam-pill {
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 3px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--pink-soft);
+      color: var(--pink-dark);
+    }
+    .beam-pill.hub-pill {
+      background: linear-gradient(135deg, var(--pink), var(--pink-dark));
+      border-color: transparent;
+      color: #fff;
+    }
+    .beam-pill.ok-pill {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+      color: var(--ok-ink);
+    }
+    .beam-connector {
+      flex: 1;
+      min-width: 56px;
+      display: flex;
+      align-items: center;
+    }
+    .beam-track {
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      position: relative;
+      overflow: hidden;
+    }
+    .beam-track.pink { background: rgba(224, 141, 160, 0.25); }
+    .beam-track.green { background: rgba(34, 197, 94, 0.22); }
+    .beam-pulse {
+      position: absolute;
+      top: 0;
+      left: -40%;
+      width: 45%;
+      height: 100%;
+      border-radius: 999px;
+      animation: beamMove 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+    .beam-track.pink .beam-pulse {
+      background: linear-gradient(90deg, transparent, var(--pink-dark), #ff85a2, transparent);
+    }
+    .beam-track.green .beam-pulse {
+      background: linear-gradient(90deg, transparent, #22c55e, #4ade80, transparent);
+      animation-delay: 0.9s;
+    }
+    .beam-arrow {
+      width: 0;
+      height: 0;
+      border-top: 6px solid transparent;
+      border-bottom: 6px solid transparent;
+      margin-left: -1px;
+    }
+    .beam-arrow.pink { border-left: 9px solid var(--pink-dark); }
+    .beam-arrow.green { border-left: 9px solid #22c55e; }
+    @keyframes beamMove {
+      0% { left: -45%; opacity: 0; }
+      15% { opacity: 1; }
+      85% { opacity: 1; }
+      100% { left: 105%; opacity: 0; }
+    }
+
+    /* Interactive Step-by-Step Pipeline */
+    .wf-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .wf-tab {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 7px 15px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      transition: all .18s ease;
+    }
+    .wf-tab[aria-pressed="true"] {
+      background: var(--pink-dark);
+      border-color: var(--pink-dark);
+      color: #fff;
+    }
+    .workflow-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px 18px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.03);
+    }
+    .flow-track {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      position: relative;
+      align-items: stretch;
+    }
+    .flow-line {
+      position: absolute;
+      top: 30px;
+      left: 8%;
+      right: 8%;
+      height: 3px;
+      background: var(--pink-soft);
+      border-radius: 99px;
+      overflow: hidden;
+      z-index: 0;
+    }
+    .flow-line-pulse {
+      width: 24%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, var(--pink-dark), transparent);
+      border-radius: 99px;
+      animation: travel 4.5s linear infinite;
+    }
+    @keyframes travel {
+      0% { transform: translateX(-110%); }
+      100% { transform: translateX(460%); }
+    }
+    .step-node {
+      position: relative;
+      z-index: 1;
+      background: var(--cream);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 10px;
+      text-align: center;
+      transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease;
+    }
+    .step-node.active {
+      border-color: var(--pink-dark);
+      background: #ffffff;
+      transform: translateY(-4px);
+      box-shadow: 0 10px 22px rgba(224, 141, 160, 0.22);
+    }
+    .step-badge {
+      width: 34px;
+      height: 34px;
+      margin: 0 auto 8px;
+      border-radius: 50%;
+      background: var(--pink-soft);
+      color: var(--pink-dark);
+      display: grid;
+      place-items: center;
+      font-size: 0.92rem;
+      font-weight: 700;
+      transition: background .25s ease, color .25s ease;
+    }
+    .step-node.active .step-badge {
+      background: var(--pink-dark);
+      color: #fff;
+    }
+    .step-node b { display: block; font-size: 0.83rem; margin-bottom: 4px; }
+    .step-node span { display: block; font-size: 0.74rem; color: var(--muted); line-height: 1.4; }
+    .wf-caption {
+      margin-top: 16px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: var(--pink-soft);
+      font-size: 0.86rem;
+      color: var(--ink);
+    }
+    .wf-caption b { color: var(--pink-dark); }
+
+    /* Feature & Architecture Grids */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.03);
+    }
+    .card .tag {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--pink-dark);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .card h3 { font-size: 1.08rem; font-weight: 700; }
+    .card p { font-size: 0.88rem; color: var(--muted); }
+    .card .detail {
+      margin-top: auto;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+      font-size: 0.79rem;
+      color: var(--ink);
+    }
+
+    /* Technical Spec List */
+    .spec-list {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    .spec-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+    .spec-item .label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--pink-dark);
+      margin-bottom: 4px;
+    }
+    .spec-item p { font-size: 0.84rem; color: var(--ink); line-height: 1.5; }
+    .spec-item code {
+      font-size: 0.78rem;
+      background: var(--pink-soft);
+      padding: 1px 6px;
+      border-radius: 6px;
+      color: var(--ink);
+    }
+
+    /* Download & Connect Any AI section */
+    .install-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px 22px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.03);
+      margin-bottom: 16px;
+    }
+    .install-box h3 { font-size: 1.02rem; font-weight: 700; margin-bottom: 6px; }
+    .install-box p { font-size: 0.88rem; color: var(--muted); margin-bottom: 10px; }
+    .code-block {
+      position: relative;
+      margin: 8px 0 12px;
+    }
+    .code-block pre {
+      background: #1e231d;
+      color: #f8f5f6;
+      padding: 14px 82px 14px 15px;
+      border-radius: 12px;
+      font-size: 0.79rem;
+      line-height: 1.55;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 9px;
+      right: 9px;
+      padding: 4px 11px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 183, 197, 0.45);
+      background: rgba(255, 183, 197, 0.18);
+      color: #ffdce4;
+      font-size: 0.74rem;
+      font-weight: 600;
+    }
+    .copy-btn:hover { background: rgba(255, 183, 197, 0.34); color: #fff; }
+    .ai-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 10px 0 14px;
+    }
+    .ai-tab {
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+      background: var(--pink-soft);
+      color: var(--ink);
+      font-size: 0.82rem;
+      font-weight: 600;
+      transition: all .15s ease;
+    }
+    .ai-tab.active {
+      background: linear-gradient(135deg, var(--pink), var(--pink-dark));
+      border-color: transparent;
+      color: #fff;
+    }
+    .ai-pane { display: none; }
+    .ai-pane.active { display: block; }
+    .inline-code {
+      font-size: 0.8rem;
+      background: var(--pink-soft);
+      padding: 1px 6px;
+      border-radius: 6px;
+      color: var(--ink);
+    }
+
+    @media (max-width: 780px) {
+      .container { padding: 22px 18px 30px; }
+      .beam-stage { flex-direction: column; padding: 20px 14px; }
+      .beam-connector { width: 100%; max-width: 180px; }
+      .flow-track { grid-template-columns: 1fr; }
+      .flow-line { display: none; }
+      .grid, .spec-list { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <nav class="nav">
+      <a class="back-link" href="../">&larr; Back to Portfolio</a>
+      <div class="nav-links">
+        <a class="btn" href="#install">Download &amp; Setup</a>
+        <a class="btn" href="#how-it-works">How It Works</a>
+        <a class="btn primary" href="https://github.com/hhanng/apple-life-mcp" target="_blank" rel="noopener">View Code &#8599;</a>
+      </div>
+    </nav>
+
+    <header class="hero">
+      <span class="pill-tag">MCP Server · 100% Local macOS · Zero Cloud APIs · 42 Tools</span>
+      <h1>Apple Life MCP</h1>
+      <p class="lead">
+        Connect <strong>any personal AI</strong> — Antigravity, Claude Desktop, Claude Code, Codex, or Mochi — directly to your macOS Apple ecosystem: Calendar, Reminders, Notes, Mail, Contacts, Safari, Spotlight, Music, Maps, Photos, Voice Memos, Shortcuts, and System controls.
+      </p>
+      <div class="cta-row">
+        <a class="btn primary" href="#install">Download &amp; Connect Your AI</a>
+        <a class="btn" href="https://github.com/hhanng/apple-life-mcp/archive/refs/heads/main.zip">Download ZIP</a>
+        <a class="btn" href="https://github.com/hhanng/apple-life-mcp" target="_blank" rel="noopener">GitHub Repo &#8599;</a>
+      </div>
+      <div class="highlights">
+        <span class="chip"><b>42</b> Native macOS Tools</span>
+        <span class="chip"><b>14</b> Apple Apps &amp; Bridges</span>
+        <span class="chip"><b>Prompt-Injection</b> Guarded</span>
+        <span class="chip"><b>SQLite</b> Audit Log</span>
+        <span class="chip"><b>24 / 24</b> Pytest Passing</span>
+      </div>
+    </header>
+
+    <!-- DOWNLOAD & CONNECT ANY PERSONAL AI -->
+    <section id="install">
+      <h2>Download &amp; Use in Your Own Personal AI</h2>
+      <p class="sub">
+        Clone once on your Mac, run <code class="inline-code">uv sync</code>, and register into Antigravity, Claude Desktop, Claude Code, and Codex with a single command — zero cloud keys, zero paid APIs.
+      </p>
+
+      <div class="install-box">
+        <h3>1. Clone, Install &amp; Auto-Configure (macOS)</h3>
+        <p>Creates an isolated <code class="inline-code">.venv</code> via <code class="inline-code">uv</code>, verifies macOS Automation permissions, and safely merges into your MCP clients without overwriting existing servers.</p>
+        <div class="code-block">
+          <button class="copy-btn" data-copy="cmd-install">Copy</button>
+          <pre id="cmd-install">git clone https://github.com/hhanng/apple-life-mcp.git
+cd apple-life-mcp
+uv sync --extra dev
+.venv/bin/apple-life-mcp configure-clients
+.venv/bin/apple-life-mcp doctor</pre>
+        </div>
+        <p style="margin-bottom:0;">
+          Prefer a ZIP? <a href="https://github.com/hhanng/apple-life-mcp/archive/refs/heads/main.zip" style="color:var(--pink-dark);font-weight:600;">Download ZIP</a>. On first run, macOS will prompt for <b>Automation</b> permission under <b>System Settings &rarr; Privacy &amp; Security &rarr; Automation</b> for Calendar, Reminders, Notes, and Mail.
+        </p>
+      </div>
+
+      <div class="install-box">
+        <h3>2. Connect to Your AI Client</h3>
+        <div class="ai-tabs" role="tablist">
+          <button class="ai-tab active" data-ai="auto">Auto-Configure (All Clients)</button>
+          <button class="ai-tab" data-ai="claude">Claude Desktop &amp; Code</button>
+          <button class="ai-tab" data-ai="antigravity">Antigravity</button>
+          <button class="ai-tab" data-ai="codex">Codex CLI</button>
+        </div>
+
+        <div class="ai-pane active" id="ai-auto">
+          <p>Safely merges <code class="inline-code">apple-life-mcp</code> into Antigravity, Claude Desktop, Claude Code, and Codex without disturbing any existing MCP servers (like <code class="inline-code">imessage-hub</code>):</p>
+          <div class="code-block">
+            <button class="copy-btn" data-copy="code-auto">Copy</button>
+            <pre id="code-auto">.venv/bin/apple-life-mcp configure-clients</pre>
+          </div>
+          <p style="margin-bottom:0;">Then restart your AI app and ask: <em>"Give me my Apple today briefing"</em>.</p>
+        </div>
+
+        <div class="ai-pane" id="ai-claude">
+          <p>Add to <code class="inline-code">~/Library/Application Support/Claude/claude_desktop_config.json</code> or <code class="inline-code">~/.claude.json</code>:</p>
+          <div class="code-block">
+            <button class="copy-btn" data-copy="code-claude">Copy</button>
+            <pre id="code-claude">{
+  "mcpServers": {
+    "apple-life-mcp": {
+      "command": "/path/to/apple-life-mcp/.venv/bin/apple-life-mcp",
+      "args": ["mcp"]
+    }
+  }
+}</pre>
+          </div>
+        </div>
+
+        <div class="ai-pane" id="ai-antigravity">
+          <p>Add to <code class="inline-code">~/.gemini/config/mcp_config.json</code>:</p>
+          <div class="code-block">
+            <button class="copy-btn" data-copy="code-agy">Copy</button>
+            <pre id="code-agy">{
+  "mcpServers": {
+    "apple-life-mcp": {
+      "command": "/path/to/apple-life-mcp/.venv/bin/apple-life-mcp",
+      "args": ["mcp"]
+    }
+  }
+}</pre>
+          </div>
+        </div>
+
+        <div class="ai-pane" id="ai-codex">
+          <p>Add to <code class="inline-code">~/.codex/config.toml</code>:</p>
+          <div class="code-block">
+            <button class="copy-btn" data-copy="code-codex">Copy</button>
+            <pre id="code-codex">[mcp_servers.apple-life-mcp]
+command = "/path/to/apple-life-mcp/.venv/bin/apple-life-mcp"
+args = ["mcp"]</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOW IT WORKS (ANIMATED FLOW + INTERACTIVE PIPELINE) -->
+    <section id="how-it-works">
+      <h2>How It Works</h2>
+      <p class="sub">
+        One stdio MCP server acts as the universal local bridge between your AI assistants and 14 native macOS apps — with strict security boundaries and an append-only audit log.
+      </p>
+
+      <div class="beam-stage" aria-label="Architecture flow: Your AI to Apple Life MCP to Apple Ecosystem">
+        <div class="beam-node">
+          <div class="node-icon ai-grid">
+            <div class="ai-mini" style="background:#d97757;">C</div>
+            <div class="ai-mini" style="background:#4f8ff7;">A</div>
+            <div class="ai-mini" style="background:#111827;">X</div>
+            <div class="ai-mini" style="background:#e08da0;">M</div>
+          </div>
+          <b>Your AI</b>
+          <span class="beam-pill">Claude · Antigravity · Codex</span>
+        </div>
+
+        <div class="beam-connector">
+          <div class="beam-track pink"><div class="beam-pulse"></div></div>
+          <div class="beam-arrow pink"></div>
+        </div>
+
+        <div class="beam-node">
+          <div class="node-icon hub">
+            <span>&#9881;</span>
+            <span class="badge-local">LOCAL</span>
+          </div>
+          <b>Apple Life MCP</b>
+          <span class="beam-pill hub-pill">42 Tools · Audit DB</span>
+        </div>
+
+        <div class="beam-connector">
+          <div class="beam-track green"><div class="beam-pulse"></div></div>
+          <div class="beam-arrow green"></div>
+        </div>
+
+        <div class="beam-node">
+          <div class="node-icon apple">
+            <div class="app-mini" style="background:#ef4444;">Cal</div>
+            <div class="app-mini" style="background:#f59e0b;">Note</div>
+            <div class="app-mini" style="background:#3b82f6;">Mail</div>
+            <div class="app-mini" style="background:#ec4899;">&#9835;</div>
+          </div>
+          <b>macOS Apps</b>
+          <span class="beam-pill ok-pill">Native JXA &amp; CLI &#10003;</span>
+        </div>
+      </div>
+
+      <div class="wf-tabs" role="tablist" aria-label="Choose a workflow">
+        <button class="wf-tab" data-mode="briefing" aria-pressed="true">Morning Briefing</button>
+        <button class="wf-tab" data-mode="mail" aria-pressed="false">Untrusted Mail Guard</button>
+        <button class="wf-tab" data-mode="focus" aria-pressed="false">Cross-App Focus Flow</button>
+      </div>
+
+      <div class="workflow-box">
+        <div class="flow-track" id="flow-track">
+          <div class="flow-line"><div class="flow-line-pulse"></div></div>
+        </div>
+        <div class="wf-caption" id="wf-caption"></div>
+      </div>
+    </section>
+
+    <!-- CORE FEATURES -->
+    <section id="features">
+      <h2>What It Includes</h2>
+      <p class="sub">
+        Built with the same local-first security discipline as iMessage Hub — broad Apple ecosystem coverage without ever touching a cloud API or exposing Keychain secrets.
+      </p>
+      <div class="grid">
+        <article class="card">
+          <span class="tag">Productivity Core</span>
+          <h3>Calendar, Reminders, Notes &amp; Contacts</h3>
+          <p>
+            List, search, create, append, and complete items across Calendar, Reminders, Notes, and Contacts — plus a single-call <code>apple_today_briefing()</code> combining today's events, due tasks, unread mail count, upcoming birthdays, and Mac status.
+          </p>
+          <div class="detail">
+            <b>Zero script injection:</b> All user arguments pass via structured JSON <code>argv</code> into JXA — never interpolated into AppleScript source.
+          </div>
+        </article>
+
+        <article class="card">
+          <span class="tag">AI Security</span>
+          <h3>Prompt-Injection-Guarded Mail, Safari &amp; Clipboard</h3>
+          <p>
+            External content from Apple Mail, Safari tabs, and the macOS clipboard is stripped of invisible Unicode steganography, scanned for prompt-injection attempts, and wrapped in an explicit <code>UNTRUSTED_EXTERNAL_DATA</code> envelope.
+          </p>
+          <div class="detail">
+            <b>Draft-only email:</b> <code>mail_create_draft</code> opens a visible draft in Mail.app — it never auto-sends. Passwords &amp; Keychain are strictly excluded.
+          </div>
+        </article>
+
+        <article class="card">
+          <span class="tag">Mac Power Tools</span>
+          <h3>Spotlight, Music, Maps, Photos, Voice Memos &amp; System</h3>
+          <p>
+            Instant <code>mdfind</code> Spotlight file search, recent Downloads, Apple Music playback &amp; playlists, Apple Maps directions, Photos albums, local Voice Memos, Dark Mode, volume, desktop notifications, and bounded <code>caffeinate</code>.
+          </p>
+          <div class="detail">
+            <b>Shortcuts bridge:</b> Trigger any macOS Shortcut or Focus Mode via <code>shortcuts_list()</code> and <code>shortcuts_run()</code>.
+          </div>
+        </article>
+
+        <article class="card">
+          <span class="tag">Observability &amp; Polish</span>
+          <h3>SQLite Audit Log, Doctor &amp; Client Auto-Setup</h3>
+          <p>
+            Every mutating tool call is appended to <code>~/.apple-life-mcp/audit.db</code> (<code>0600</code> permissions) and inspectable via <code>audit_log()</code>. Includes <code>doctor</code> permission checks and non-destructive <code>configure-clients</code>.
+          </p>
+          <div class="detail">
+            <b>Works everywhere:</b> Shares one local MCP binary across Antigravity, Claude Desktop, Claude Code, Codex, and Mochi.
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- TECHNICAL ARCHITECTURE -->
+    <section id="architecture">
+      <h2>Under the Hood (Technical Architecture)</h2>
+      <p class="sub">
+        Clean Python 3.11+ package structure managed with <code>uv</code>, FastMCP stdio transport, and zero external service dependencies.
+      </p>
+      <div class="spec-list">
+        <div class="spec-item">
+          <div class="label">MCP Transport &amp; SDK</div>
+          <p>Python <code>mcp</code> SDK (supports both v1 <code>FastMCP</code> and v2 <code>MCPServer</code>) over stdio with embedded security instructions across all 42 tools.</p>
+        </div>
+        <div class="spec-item">
+          <div class="label">Native macOS Bridges</div>
+          <p>Bulk-property JXA (<code>/usr/bin/osascript -l JavaScript -</code>) for speed, plus native <code>mdfind</code>, <code>pbpaste</code>/<code>pbcopy</code>, <code>pmset</code>, <code>caffeinate</code>, <code>open</code>, and <code>/usr/bin/shortcuts</code>.</p>
+        </div>
+        <div class="spec-item">
+          <div class="label">Audit &amp; Safety Invariants</div>
+          <p>SQLite WAL audit log at <code>~/.apple-life-mcp/audit.db</code> (<code>0600</code>), randomized <code>data_boundary_id</code> per untrusted envelope, and strict <code>http/https</code> scheme validation on Safari URLs.</p>
+        </div>
+        <div class="spec-item">
+          <div class="label">Testing &amp; Verification</div>
+          <p><code>24/24</code> automated <code>pytest</code> tests covering AppleScript/JXA/HTML escaping, ISO-8601 date parsing, untrusted Mail/Clipboard wrapping, audit logging, birthday rollover, and JSON/TOML client config merging.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const FLOWS = {
+      briefing: {
+        steps: [
+          { n: "1", title: "You Ask AI", desc: "\"Give me my today briefing\"" },
+          { n: "2", title: "Calendar + Tasks", desc: "Pull today's events & due Reminders" },
+          { n: "3", title: "Mail + Birthdays", desc: "Unread INBOX count & Contacts birthdays" },
+          { n: "4", title: "Mac Status", desc: "Battery, charging & Dark Mode state" },
+          { n: "5", title: "1 Clean Snapshot", desc: "Returned in a single structured call" }
+        ],
+        caption: "<b>Morning Briefing:</b> One tool call (<code>apple_today_briefing</code>) replaces opening 5 different Apple apps — and degrades gracefully if any single app lacks permission."
+      },
+      mail: {
+        steps: [
+          { n: "1", title: "Read Mail", desc: "Query INBOX via native Mail.app JXA" },
+          { n: "2", title: "Strip Unicode", desc: "Remove zero-width & bidi hidden chars" },
+          { n: "3", title: "Injection Scan", desc: "Score override & tool-call patterns" },
+          { n: "4", title: "Quarantine", desc: "Wrap as UNTRUSTED_EXTERNAL_DATA" },
+          { n: "5", title: "Draft Only", desc: "Reply opens a visible draft—never auto-sends" }
+        ],
+        caption: "<b>Untrusted Mail Guard:</b> Even if an incoming email hides a prompt-injection payload, it stays quarantined as inert data and can never auto-send an email or trigger hidden actions."
+      },
+      focus: {
+        steps: [
+          { n: "1", title: "Safari Tabs", desc: "Read open tabs (wrapped UNTRUSTED)" },
+          { n: "2", title: "Save to Notes", desc: "Create formatted summary in Apple Notes" },
+          { n: "3", title: "Add Reminder", desc: "Schedule follow-up with due date" },
+          { n: "4", title: "Focus Mode", desc: "Toggle Dark Mode + play Music playlist" },
+          { n: "5", title: "Audit Logged", desc: "Every mutation recorded in audit.db" }
+        ],
+        caption: "<b>Cross-App Focus Flow:</b> Chain Safari, Notes, Reminders, Dark Mode, Music, and Shortcuts in one natural-language request with full auditability."
+      }
+    };
+
+    let currentMode = "briefing";
+    let activeStep = 0;
+
+    function renderFlow() {
+      const data = FLOWS[currentMode];
+      const track = document.getElementById("flow-track");
+      track.innerHTML = '<div class="flow-line"><div class="flow-line-pulse"></div></div>' +
+        data.steps.map((s, idx) => `
+          <div class="step-node ${idx === activeStep ? "active" : ""}">
+            <div class="step-badge">${s.n}</div>
+            <b>${s.title}</b>
+            <span>${s.desc}</span>
+          </div>
+        `).join("");
+      document.getElementById("wf-caption").innerHTML = data.caption;
+    }
+
+    document.querySelectorAll(".wf-tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        currentMode = btn.dataset.mode;
+        activeStep = 0;
+        document.querySelectorAll(".wf-tab").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+        renderFlow();
+      });
+    });
+
+    renderFlow();
+    setInterval(() => {
+      activeStep = (activeStep + 1) % FLOWS[currentMode].steps.length;
+      renderFlow();
+    }, 1700);
+
+    document.querySelectorAll(".ai-tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".ai-tab").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".ai-pane").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        const pane = document.getElementById("ai-" + btn.dataset.ai);
+        if (pane) pane.classList.add("active");
+      });
+    });
+
+    document.querySelectorAll(".copy-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const el = document.getElementById(btn.dataset.copy);
+        if (!el) return;
+        try {
+          await navigator.clipboard.writeText(el.textContent.trim());
+          const orig = btn.textContent;
+          btn.textContent = "Copied!";
+          setTimeout(() => { btn.textContent = orig; }, 1400);
+        } catch {
+          btn.textContent = "Copy";
+        }
+      });
+    });
+  </script>
+</body>
+</html>
