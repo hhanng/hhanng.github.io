@@ -566,7 +566,7 @@
       <span class="pill-tag">MCP Server · iOS/macOS &amp; Android · Works with Every AI · Personal Voice Twin</span>
       <h1>iMessage Hub + Voice Twin</h1>
       <p class="lead">
-        Connect <strong>any personal AI</strong> — Claude, local Ollama, Cursor, Antigravity, OpenAI, or your own custom agent — to <strong>Apple iMessage (macOS/iOS)</strong> and <strong>Android SMS &amp; Contacts</strong> (Termux HTTP Bridge or USB/Wi-Fi ADB). Learns your exact texting style and sends safely through a prompt-injection-hardened approval gateway.
+        Connect <strong>any personal AI</strong> — Claude, local Ollama, Cursor, Antigravity, OpenAI, or your own custom agent — to <strong>Apple iMessage (macOS/iOS)</strong> and <strong>Android SMS &amp; RCS</strong> (Google Messages for Web QR with zero phone app/proxy, Termux HTTP Bridge, or ADB). Learns your exact texting style and sends safely through a prompt-injection-hardened approval gateway.
       </p>
       <div class="cta-row">
         <a class="btn primary" href="#install">Download &amp; Connect Your AI</a>
@@ -578,7 +578,7 @@
         <span class="chip"><b>40</b> MCP &amp; RPC Tools</span>
         <span class="chip"><b>Any AI</b> (Ollama · Claude · OpenAI)</span>
         <span class="chip"><b>Prompt-Injection</b> Hardened</span>
-        <span class="chip"><b>72 / 72</b> Pytest Passing</span>
+        <span class="chip"><b>73 / 73</b> Pytest Passing</span>
       </div>
     </header>
 
@@ -593,8 +593,9 @@
         <h3>1. Choose Your Phone Platform &amp; Install</h3>
         <div class="ai-tabs" role="tablist">
           <button class="ai-tab active" data-plat="ios">macOS / iOS (iMessage)</button>
-          <button class="ai-tab" data-plat="android-http">Android — Termux Bridge (Recommended)</button>
-          <button class="ai-tab" data-plat="android-adb">Android — Direct ADB (No Phone App)</button>
+          <button class="ai-tab" data-plat="android-web">Android — Google Messages QR (Recommended)</button>
+          <button class="ai-tab" data-plat="android-http">Android — Termux Bridge</button>
+          <button class="ai-tab" data-plat="android-adb">Android — Direct ADB</button>
         </div>
 
         <div class="plat-pane ai-pane active" id="plat-ios">
@@ -605,6 +606,25 @@
           </div>
           <p style="margin-bottom:0;">
             Prefer manual install? <a href="https://github.com/hhanng/imessage-hub/archive/refs/heads/main.zip" style="color:var(--pink-dark);font-weight:600;">Download ZIP</a> or run <code class="inline-code">git clone https://github.com/hhanng/imessage-hub.git &amp;&amp; cd imessage-hub &amp;&amp; ./install.sh</code>. Then grant one-time <b>Full Disk Access</b> (printed by the wizard), open <code class="inline-code">http://127.0.0.1:8765/</code> and click <b>Rebuild Voice Twin</b> to scan your texting style, and verify with <code class="inline-code">imessage-hub doctor</code>.
+          </p>
+        </div>
+
+        <div class="plat-pane ai-pane" id="plat-android-web">
+          <p><b>Zero phone app, zero proxy, zero Tailscale</b> — pairs once with <b>Google Messages for Web</b> (just scan a QR code on your Android phone) and supports <b>SMS, RCS, photos, and GIFs</b> on macOS, Linux, and Windows:</p>
+          <div class="code-block">
+            <button class="copy-btn" data-copy="cmd-android-web">Copy</button>
+            <pre id="cmd-android-web"># 1. Install Playwright Chromium once:
+~/.imessage-hub/venv/bin/pip install playwright
+~/.imessage-hub/venv/bin/playwright install chromium
+
+# 2. Pair once via QR code (Google Messages -> Profile -> Device pairing):
+imessage-hub android-pair
+
+# 3. Verify connection:
+imessage-hub doctor</pre>
+          </div>
+          <p style="margin-bottom:0;">
+            Session stays strictly local in <code class="inline-code">~/.imessage-hub/google_messages_profile</code> (<code class="inline-code">chmod 700</code>). See <a href="https://github.com/hhanng/imessage-hub/blob/main/docs/android-setup.md" target="_blank" rel="noopener" style="color:var(--pink-dark);font-weight:600;">docs/android-setup.md &#8599;</a>.
           </p>
         </div>
 
@@ -863,7 +883,7 @@ OPENAI_API_KEY="sk-..." imessage-hub chat --provider openai --model gpt-4o-mini<
         </div>
         <div class="spec-item">
           <div class="label">Pluggable Transport (iOS &amp; Android)</div>
-          <p><code>IMessageClient</code> (read-only <code>chat.db?mode=ro</code> + custom <code>attributedBody</code> decoder + <code>imsg</code>/<code>osascript</code>) alongside <code>AndroidHttpTransport</code> (Bearer-authenticated Termux bridge) and <code>AndroidAdbTransport</code> (shell-quoted USB/Wi-Fi <code>adb</code> SMS &amp; Contacts).</p>
+          <p><code>IMessageClient</code> (read-only <code>chat.db?mode=ro</code> + <code>attributedBody</code> decoder + <code>imsg</code>) alongside <code>GoogleMessagesWebTransport</code> (QR-paired SMS + RCS + GIFs with zero phone app), <code>AndroidHttpTransport</code> (Bearer-auth Termux bridge), and <code>AndroidAdbTransport</code> (shell-quoted USB/Wi-Fi <code>adb</code>).</p>
         </div>
         <div class="spec-item">
           <div class="label">AI Backends (Zero-RAM Friendly)</div>
@@ -871,7 +891,7 @@ OPENAI_API_KEY="sk-..." imessage-hub chat --provider openai --model gpt-4o-mini<
         </div>
         <div class="spec-item">
           <div class="label">Testing &amp; Privacy Verification</div>
-          <p><code>72/72</code> automated <code>pytest</code> integration &amp; security tests (Android ADB/HTTP &amp; Termux bridge, shell-injection quoting, prompt-injection, taint gating, attachments, GIF generation, Voice Twin) + pre-commit <code>privacy_audit.py</code> scanner.</p>
+          <p><code>73/73</code> automated <code>pytest</code> integration &amp; security tests (Google Messages Web RCS/GIFs, Android ADB/HTTP &amp; Termux bridge, shell-injection quoting, prompt-injection, taint gating, attachments, Voice Twin) + pre-commit <code>privacy_audit.py</code> scanner.</p>
         </div>
       </div>
     </section>
@@ -891,13 +911,13 @@ OPENAI_API_KEY="sk-..." imessage-hub chat --provider openai --model gpt-4o-mini<
       },
       android: {
         steps: [
-          { n: "1", title: "Android Phone", desc: "Termux Bridge (USB/LAN) or Wireless ADB" },
-          { n: "2", title: "Bearer Auth", desc: "0600 local token + shell-quoted commands" },
-          { n: "3", title: "Contacts + SMS", desc: "Syncs threads, unread & Voice Twin history" },
+          { n: "1", title: "Pair Android", desc: "Google Messages QR (zero app), Termux, or ADB" },
+          { n: "2", title: "Local Session", desc: "0700 Chromium profile / 0600 local token" },
+          { n: "3", title: "SMS + RCS", desc: "Syncs threads, unread, GIFs & Voice Twin" },
           { n: "4", title: "Same 40 Tools", desc: "Quarantine, OTP guard & approval gate" },
-          { n: "5", title: "Approved SMS", desc: "Delivered via your Android phone" }
+          { n: "5", title: "Approved Send", desc: "Delivered via your real Android number" }
         ],
-        caption: "<b>Cross-Platform Android Support:</b> Switch with <code>imessage-hub transport android_http</code> (or <code>android_adb</code>) on macOS, Linux, or Windows — same 40 MCP tools and security boundaries as iOS."
+        caption: "<b>Zero-Proxy Android Support:</b> Run <code>imessage-hub android-pair</code> once to connect Google Messages for Web (SMS + RCS + GIFs) on macOS, Linux, or Windows — same 40 MCP tools and security boundaries as iOS."
       },
       triage: {
         steps: [
